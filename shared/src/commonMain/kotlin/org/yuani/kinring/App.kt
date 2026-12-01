@@ -1,47 +1,67 @@
 package org.yuani.kinring
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContentPadding
-import androidx.compose.material3.Button
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import org.jetbrains.compose.resources.painterResource
+import androidx.compose.ui.unit.dp
+import org.yuani.kinring.kit.CreatedKit
+import org.yuani.kinring.kit.KitVault
+import org.yuani.kinring.platform.platformServices
+import org.yuani.kinring.ui.CreateScreen
+import org.yuani.kinring.ui.GatherMode
+import org.yuani.kinring.ui.GatherScreen
+import org.yuani.kinring.ui.Header
+import org.yuani.kinring.ui.Tab
+import org.yuani.kinring.ui.TabBar
+import org.yuani.kinring.ui.UnsupportedPlatform
 
-import kinring.shared.generated.resources.Res
-import kinring.shared.generated.resources.compose_multiplatform
-
+/**
+ * The first working version of the app: a single screen with three tabs
+ * that walks through the whole cycle with a kit held in memory.
+ */
 @Composable
-@Preview
 fun App() {
     MaterialTheme {
-        var showContent by remember { mutableStateOf(false) }
-        Column(
-            modifier = Modifier
-                .background(MaterialTheme.colorScheme.primaryContainer)
-                .safeContentPadding()
-                .fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Button(onClick = { showContent = !showContent }) {
-                Text("Click me!")
-            }
-            AnimatedVisibility(showContent) {
-                val greeting = remember { Greeting().greet() }
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Image(painterResource(Res.drawable.compose_multiplatform), null)
-                    Text("Compose: $greeting")
+        Surface(modifier = Modifier.fillMaxSize()) {
+            val services = remember { platformServices() }
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .safeContentPadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Header()
+                if (services == null) {
+                    UnsupportedPlatform()
+                } else {
+                    val vault = remember(services) { KitVault(services.cipher, services.random) }
+                    var tab by remember { mutableStateOf(Tab.CREATE) }
+                    var kit by remember { mutableStateOf<CreatedKit?>(null) }
+
+                    TabBar(selected = tab, onSelect = { tab = it })
+                    // A new kit resets what was typed on the other tabs.
+                    key(kit) {
+                        when (tab) {
+                            Tab.CREATE -> CreateScreen(vault = vault, kit = kit, onCreated = { kit = it })
+                            Tab.OPEN -> GatherScreen(GatherMode.OPEN, vault, kit?.kitFile)
+                            Tab.DRILL -> GatherScreen(GatherMode.DRILL, vault, kit?.kitFile)
+                        }
+                    }
                 }
             }
         }
