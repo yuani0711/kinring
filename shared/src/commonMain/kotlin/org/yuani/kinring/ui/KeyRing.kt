@@ -31,12 +31,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlin.math.PI
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.sin
 import org.yuani.kinring.flow.Gathered
 import org.yuani.kinring.sharing.KeyShare
 import org.yuani.kinring.ui.theme.KinringColors
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
 
 /** How long a key takes to fill, and the ink to spread and fade. */
 private const val INK_MILLIS = 900
@@ -231,7 +232,7 @@ private fun DrawScope.drawRing(
         val quiet = rest * (1f - key.fill)
         val bowSize = keySize * (1f - 0.3f * quiet)
         val alpha = 1f - 0.55f * quiet
-        if (key.sealed) drawSeal(centre, bowSize, key.fill, alpha) else drawKeyBow(centre, bowSize, key.fill, alpha)
+        if (key.sealed) drawWaxSeal(centre, bowSize * 1.15f, key.fill, alpha) else drawKeyBow(centre, bowSize, key.fill, alpha)
     }
 }
 
@@ -285,33 +286,149 @@ private fun DrawScope.drawKeyBow(centre: Offset, radius: Float, fill: Float, alp
 }
 
 /**
- * The sealed card as a wax seal: a round blob with a scalloped edge and a
- * pressed ring in the middle. Round like the keys so it sits on the ring
- * naturally, but the edge sets it apart. An envelope was considered and
- * rejected: it reads as email, which a kit also contains.
+ * A wax seal on its own, for the sealed card and its switch.
  */
-private fun DrawScope.drawSeal(centre: Offset, radius: Float, fill: Float, alpha: Float) {
-    val outer = radius * 1.12f
-    val edge = Path()
-    val bumps = 12
-    val steps = bumps * 8
+@Composable
+fun WaxSeal(side: Dp = 40.dp) {
+    Canvas(modifier = Modifier.size(side)) {
+        drawWaxSeal(center, size.minDimension * 0.42f, fill = 1f, alpha = 1f)
+    }
+}
+
+/**
+ * The sealed card as a wax seal: an uneven blob of moss-green wax, a
+ * pressed disc in the middle with a sprig of leaves, and a glint on the
+ * rim. Round like the keys so it sits on the ring naturally, but nothing
+ * like them in texture. An envelope was considered and rejected: it reads
+ * as email, which a kit also contains.
+ *
+ * With [fill] at 0 the seal is drawn as an outline on paper, the way an
+ * empty key is.
+ */
+internal fun DrawScope.drawWaxSeal(centre: Offset, radius: Float, fill: Float, alpha: Float) {
+    val wax = lerp(KinringColors.Paper, KinringColors.Moss, fill)
+    val engraving = lerp(KinringColors.Line, KinringColors.MossPale, fill)
+    val edge = waxEdge(centre, radius)
+
+    if (fill > 0f) {
+        // A soft shadow under the wax, slightly down and to the right.
+        drawPath(
+            waxEdge(Offset(centre.x + radius * 0.04f, centre.y + radius * 0.08f), radius),
+            color = Color.Black,
+            alpha = 0.16f * fill * alpha,
+        )
+    }
+    drawPath(edge, color = wax, alpha = alpha)
+    if (fill < 1f) {
+        drawPath(edge, color = KinringColors.Line, style = Stroke(width = radius * 0.1f), alpha = alpha * (1f - fill))
+    }
+
+    // The pressed disc, a little lighter than the wax, with a groove round it.
+    val disc = radius * 0.7f
+    drawCircle(color = lerp(wax, Color.White, 0.1f * fill), radius = disc, center = centre, alpha = alpha)
+    drawCircle(
+        color = lerp(KinringColors.Line, lerp(KinringColors.Moss, KinringColors.MossDeep, 0.55f), fill),
+        radius = disc,
+        center = centre,
+        style = Stroke(width = radius * 0.06f),
+        alpha = alpha,
+    )
+
+    // A glint on the upper left of the rim.
+    val glint = radius * 0.86f
+    drawArc(
+        color = Color.White,
+        startAngle = 200f,
+        sweepAngle = 50f,
+        useCenter = false,
+        topLeft = Offset(centre.x - glint, centre.y - glint),
+        size = Size(glint * 2, glint * 2),
+        style = Stroke(width = radius * 0.07f, cap = StrokeCap.Round),
+        alpha = 0.35f * fill * alpha,
+    )
+
+    drawSprig(centre, radius, engraving, lerp(wax, engraving, 0.25f), alpha)
+}
+
+/** An uneven wax outline: a circle disturbed by three gentle waves. */
+private fun waxEdge(centre: Offset, radius: Float): Path {
+    val path = Path()
+    val steps = 120
     for (step in 0..steps) {
         val theta = 2 * PI * step / steps
-        val r = outer * (1f + 0.07f * cos(bumps * theta).toFloat())
-        val point = Offset(centre.x + r * cos(theta).toFloat(), centre.y + r * sin(theta).toFloat())
-        if (step == 0) edge.moveTo(point.x, point.y) else edge.lineTo(point.x, point.y)
+        val wobble = 0.055 * sin(3 * theta + 0.4) + 0.035 * sin(5 * theta + 1.3) + 0.02 * sin(9 * theta + 2.1)
+        val r = radius * (1 + wobble).toFloat()
+        val x = centre.x + r * cos(theta).toFloat()
+        val y = centre.y + r * sin(theta).toFloat()
+        if (step == 0) path.moveTo(x, y) else path.lineTo(x, y)
     }
-    edge.close()
-    drawPath(edge, color = lerp(KinringColors.Paper, KinringColors.Moss, fill), alpha = alpha)
-    if (fill < 1f) {
-        drawPath(edge, color = KinringColors.Line, style = Stroke(width = radius * 0.18f), alpha = alpha * (1f - fill))
+    path.close()
+    return path
+}
+
+/**
+ * A sprig of leaves pressed into the wax: a curved stem rising to the
+ * upper right, leaves alternating on either side, and a bud at the tip.
+ */
+private fun DrawScope.drawSprig(centre: Offset, radius: Float, line: Color, leafFill: Color, alpha: Float) {
+    val width = radius * 0.035f
+    val start = Offset(centre.x - radius * 0.32f, centre.y + radius * 0.42f)
+    val bend = Offset(centre.x - radius * 0.02f, centre.y + radius * 0.05f)
+    val tip = Offset(centre.x + radius * 0.22f, centre.y - radius * 0.45f)
+    fun along(t: Float): Offset = quadratic(start, bend, tip, t)
+
+    val stem = Path()
+    stem.moveTo(start.x, start.y)
+    for (step in 1..24) along(step / 24f).let { stem.lineTo(it.x, it.y) }
+    drawPath(stem, color = line, style = Stroke(width = width, cap = StrokeCap.Round), alpha = alpha)
+
+    val leaves = listOf(0.25f to 1, 0.4f to -1, 0.55f to 1, 0.7f to -1, 0.85f to 1)
+    val lengths = listOf(0.30f, 0.32f, 0.30f, 0.27f, 0.22f)
+    for ((index, leaf) in leaves.withIndex()) {
+        val (t, side) = leaf
+        val base = along(t)
+        val ahead = along(t + 0.03f)
+        val heading = atan2(ahead.y - base.y, ahead.x - base.x) + side * (if (side > 0) 0.8f else 1.0f)
+        drawLeaf(base, heading, radius * lengths[index], line, leafFill, width, alpha)
     }
-    // The impression: a ring pressed into the wax.
-    drawCircle(
-        color = lerp(KinringColors.Line, KinringColors.MossPale, fill),
-        radius = radius * 0.5f,
-        center = centre,
-        style = Stroke(width = radius * 0.16f),
-        alpha = alpha,
+    val beforeTip = along(0.95f)
+    drawLeaf(tip, atan2(tip.y - beforeTip.y, tip.x - beforeTip.x), radius * 0.2f, line, leafFill, width, alpha)
+}
+
+/** One leaf: two curves meeting at a point, with a vein down the middle. */
+private fun DrawScope.drawLeaf(
+    base: Offset,
+    heading: Float,
+    length: Float,
+    line: Color,
+    fill: Color,
+    width: Float,
+    alpha: Float,
+) {
+    val tip = Offset(base.x + length * cos(heading), base.y + length * sin(heading))
+    val middle = Offset((base.x + tip.x) / 2, (base.y + tip.y) / 2)
+    val spread = length * 0.32f
+    val normal = Offset(-sin(heading), cos(heading))
+    val path = Path()
+    path.moveTo(base.x, base.y)
+    for (side in listOf(1f, -1f)) {
+        val control = Offset(middle.x + normal.x * spread * side, middle.y + normal.y * spread * side)
+        val from = if (side > 0) base else tip
+        val to = if (side > 0) tip else base
+        for (step in 1..12) quadratic(from, control, to, step / 12f).let { path.lineTo(it.x, it.y) }
+    }
+    path.close()
+    drawPath(path, color = fill, alpha = alpha)
+    drawPath(path, color = line, style = Stroke(width = width), alpha = alpha)
+    val veinEnd = Offset(base.x + 0.8f * length * cos(heading), base.y + 0.8f * length * sin(heading))
+    drawLine(color = line, start = base, end = veinEnd, strokeWidth = width / 2, alpha = alpha)
+}
+
+/** A point on the quadratic curve from [from] through [control] to [to]. */
+private fun quadratic(from: Offset, control: Offset, to: Offset, t: Float): Offset {
+    val u = 1 - t
+    return Offset(
+        x = u * u * from.x + 2 * u * t * control.x + t * t * to.x,
+        y = u * u * from.y + 2 * u * t * control.y + t * t * to.y,
     )
 }

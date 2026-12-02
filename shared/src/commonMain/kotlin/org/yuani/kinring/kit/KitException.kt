@@ -30,5 +30,8 @@ class KitException(val reason: Reason) : Exception("Cannot open kit: $reason") {
 
         /** The kit decrypted but its contents could not be understood. */
         CORRUPT_CONTENT,
+
+        /** A kit pasted as text has a missing or mistyped part. */
+        DAMAGED_TEXT,
     }
 }

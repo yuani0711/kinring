@@ -8,6 +8,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -40,6 +41,7 @@ import org.yuani.kinring.kit.KitCategory
 import org.yuani.kinring.kit.KitContent
 import org.yuani.kinring.kit.KitEntry
 import org.yuani.kinring.kit.KitException
+import org.yuani.kinring.kit.KitText
 import org.yuani.kinring.kit.KitTextExport
 import org.yuani.kinring.kit.KitVault
 import org.yuani.kinring.platform.FileAccess
@@ -67,11 +69,21 @@ fun GatherScreen(
     onKitFile: (ByteArray, String) -> Unit,
     wide: Boolean,
 ) {
-    if (kitFile == null) {
-        NoKit(vault, files, onKitFile)
+    var choosing by remember { mutableStateOf(false) }
+    if (kitFile == null || choosing) {
+        Column(modifier = if (wide) Modifier.fillMaxSize().paneScroll() else Modifier) {
+            ChooseKit(
+                vault = vault,
+                files = files,
+                onKitFile = { bytes, name ->
+                    choosing = false
+                    onKitFile(bytes, name)
+                },
+                onCancel = if (kitFile == null) null else ({ choosing = false }),
+            )
+        }
         return
     }
-    var pickError by remember { mutableStateOf<String?>(null) }
 
     // The typed codes survive switching tabs; what was opened does not,
     // so a kit never stays on screen after someone walks away from it.
@@ -97,19 +109,16 @@ fun GatherScreen(
     }
 
     val intro: @Composable () -> Unit = {
-        if (files != null) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    "Kit: $kitName",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(onClick = { pickError = pickKit(vault, files, onKitFile) }) {
-                    Text("Open a different kit", style = MaterialTheme.typography.labelLarge)
-                }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "Kit: $kitName",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = { choosing = true }) {
+                Text("Use a different kit", style = MaterialTheme.typography.labelLarge)
             }
-            pickError?.let { ErrorText(it) }
         }
         Text(
             if (mode == GatherMode.OPEN) {
@@ -191,13 +200,13 @@ fun GatherScreen(
     }
 
     if (wide) {
-        Row(horizontalArrangement = Arrangement.spacedBy(48.dp)) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        Row(modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(48.dp)) {
+            Column(modifier = Modifier.weight(1f).paneScroll(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 intro()
                 entry()
             }
             Column(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).paneScroll(),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
@@ -217,18 +226,25 @@ fun GatherScreen(
     }
 }
 
-/** Shown when there is no kit in memory: make one, or open a saved file. */
+/**
+ * Choosing which kit to open: a saved kit file, where the platform can
+ * open files, or kit text pasted from a message, which works everywhere.
+ *
+ * @param onCancel returns to the kit already in use; null when there is none.
+ */
 @Composable
-private fun NoKit(vault: KitVault, files: FileAccess?, onKitFile: (ByteArray, String) -> Unit) {
+private fun ChooseKit(
+    vault: KitVault,
+    files: FileAccess?,
+    onKitFile: (ByteArray, String) -> Unit,
+    onCancel: (() -> Unit)?,
+) {
     var error by remember { mutableStateOf<String?>(null) }
+    var pasted by remember { mutableStateOf("") }
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(
-            if (files != null) {
-                "Open the kit file first. It is the file saved when the kit was made, " +
-                    "named something like \"Mei's kit.kinring\"."
-            } else {
-                "There is no kit yet. Make one under Create, then come back with its cards."
-            },
+            "First, the kit itself. It was saved when the kit was made, as a file named something like " +
+                "\"Mei's kit.kinring\", or sent as text beginning with ${KitText.FIRST_LINE}.",
             style = MaterialTheme.typography.bodyLarge,
         )
         if (files != null) {
@@ -236,6 +252,39 @@ private fun NoKit(vault: KitVault, files: FileAccess?, onKitFile: (ByteArray, St
                 modifier = Modifier.heightIn(min = 52.dp),
                 onClick = { error = pickKit(vault, files, onKitFile) },
             ) { Text("Open a kit file", style = MaterialTheme.typography.labelLarge) }
+        }
+        OutlinedTextField(
+            value = pasted,
+            onValueChange = {
+                pasted = it
+                error = null
+            },
+            label = { Text("Or paste the kit text") },
+            minLines = 3,
+            maxLines = 6,
+            textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            OutlinedButton(
+                enabled = pasted.isNotBlank(),
+                modifier = Modifier.heightIn(min = 52.dp),
+                onClick = {
+                    error = try {
+                        val bytes = KitText.decode(pasted)
+                        vault.inspect(bytes)
+                        onKitFile(bytes, "pasted as text")
+                        null
+                    } catch (failure: KitException) {
+                        Messages.openFailure(failure.reason)
+                    }
+                },
+            ) { Text("Use this kit", style = MaterialTheme.typography.labelLarge) }
+            if (onCancel != null) {
+                TextButton(modifier = Modifier.heightIn(min = 52.dp), onClick = onCancel) {
+                    Text("Keep the current kit", style = MaterialTheme.typography.labelLarge)
+                }
+            }
         }
         error?.let { ErrorText(it) }
     }

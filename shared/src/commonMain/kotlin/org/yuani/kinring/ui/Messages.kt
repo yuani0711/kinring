@@ -63,6 +63,7 @@ internal object Messages {
         KitException.Reason.NOT_ENOUGH_SHARES -> "More cards are needed."
         KitException.Reason.WRONG_KEY -> "One of the cards is damaged, or the kit file was changed."
         KitException.Reason.CORRUPT_CONTENT -> "The kit opened but its contents are damaged."
+        KitException.Reason.DAMAGED_TEXT -> "Part of the kit text is missing or changed. Copy all of it again."
     }
 
     fun practice(result: DrillResult): String = when (result) {

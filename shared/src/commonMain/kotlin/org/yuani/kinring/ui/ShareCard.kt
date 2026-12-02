@@ -54,7 +54,8 @@ fun ShareCard(share: KeyShare, code: String, qr: QrCode) {
             modifier = Modifier.padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 14.dp).fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (share.isSealed) WaxSeal(side = 36.dp)
                 Column(modifier = Modifier.weight(1f)) {
                     Text(Messages.shareTitle(share), style = MaterialTheme.typography.titleMedium)
                     Text(

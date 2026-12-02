@@ -1,25 +1,36 @@
 package org.yuani.kinring.ui
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,10 +66,13 @@ fun Header() {
     }
 }
 
-/** A segmented control: one pill split into equal, selectable parts. */
+/**
+ * A segmented control: one pill split into equal parts, with the
+ * selected part marked by a darker pill that slides to it.
+ */
 @Composable
 fun TabBar(selected: Tab, onSelect: (Tab) -> Unit) {
-    Row(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
             .clip(CircleShape)
@@ -66,28 +80,44 @@ fun TabBar(selected: Tab, onSelect: (Tab) -> Unit) {
             .background(MaterialTheme.colorScheme.surface)
             .padding(4.dp)
             .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        for (tab in Tab.entries) {
-            val isSelected = tab == selected
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 48.dp)
-                    .clip(CircleShape)
-                    .background(if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface)
-                    .selectable(selected = isSelected, role = Role.Tab, onClick = { onSelect(tab) }),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    tab.label,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+        val slot = maxWidth / Tab.entries.size
+        val offset by animateDpAsState(
+            targetValue = slot * selected.ordinal,
+            animationSpec = spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow),
+            label = "tabIndicator",
+        )
+        Box(
+            modifier = Modifier
+                .offset(x = offset)
+                .width(slot)
+                .height(TAB_HEIGHT)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primary),
+        )
+        Row(modifier = Modifier.fillMaxWidth()) {
+            for (tab in Tab.entries) {
+                val isSelected = tab == selected
+                val textColor by animateColorAsState(
+                    targetValue = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                    label = "tabText",
                 )
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(TAB_HEIGHT)
+                        .clip(CircleShape)
+                        .selectable(selected = isSelected, role = Role.Tab, onClick = { onSelect(tab) }),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(tab.label, style = MaterialTheme.typography.labelLarge, color = textColor)
+                }
             }
         }
     }
 }
+
+private val TAB_HEIGHT = 48.dp
 
 /** A numbered step heading; used only where the content is a real sequence. */
 @Composable
@@ -145,3 +175,10 @@ fun fileStem(ownerName: String): String {
     val cleaned = ownerName.trim().filterNot { it in "/\\:*?\"<>|" || it.isISOControl() }
     return if (cleaned.isEmpty()) "Kinring kit" else "$cleaned's kit"
 }
+
+/**
+ * One column of a two-column screen: full height, scrolling on its own,
+ * with room at the bottom so the last item is not flush with the edge.
+ */
+@Composable
+fun Modifier.paneScroll(): Modifier = fillMaxHeight().verticalScroll(rememberScrollState()).padding(top = 8.dp, bottom = 48.dp)

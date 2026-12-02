@@ -5,9 +5,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -31,18 +32,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
 import kotlinx.coroutines.launch
 import org.yuani.kinring.encoding.ShareCode
 import org.yuani.kinring.kit.CreatedKit
 import org.yuani.kinring.kit.KitCategory
 import org.yuani.kinring.kit.KitContent
 import org.yuani.kinring.kit.KitEntry
+import org.yuani.kinring.kit.KitText
 import org.yuani.kinring.kit.KitVault
 import org.yuani.kinring.platform.FileAccess
 import org.yuani.kinring.print.PrintSheet
 import org.yuani.kinring.qr.ShareQr
-import kotlin.time.Clock
-import kotlin.time.ExperimentalTime
 
 private const val MAX_CARDS = 10
 
@@ -110,6 +112,7 @@ fun CreateScreen(
                 style = MaterialTheme.typography.bodyLarge,
             )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                WaxSeal(side = 40.dp)
                 Column(modifier = Modifier.weight(1f)) {
                     Text("Add a sealed card", style = MaterialTheme.typography.titleMedium)
                     Text(
@@ -153,9 +156,11 @@ fun CreateScreen(
     }
 
     if (wide) {
-        Row(horizontalArrangement = Arrangement.spacedBy(48.dp)) {
-            Column(modifier = Modifier.weight(1f)) { steps() }
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        // Each column scrolls on its own, so a long set of cards never
+        // leaves the steps scrolled out of sight, or the other way round.
+        Row(modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(48.dp)) {
+            Column(modifier = Modifier.weight(1f).paneScroll()) { steps() }
+            Column(modifier = Modifier.weight(1f).paneScroll(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 if (kit == null) CardsPlaceholder() else ShareCards(kit, kitOwner, files, reveal = kit === justMade)
             }
         }
@@ -221,8 +226,8 @@ private fun ShareCards(kit: CreatedKit, owner: String, files: FileAccess?, revea
                 "it is locked, and nobody can read it until enough cards come together.",
             style = MaterialTheme.typography.bodyLarge,
         )
-        if (files != null) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (files != null) {
                 Button(
                     modifier = Modifier.heightIn(min = 52.dp),
                     onClick = {
@@ -239,9 +244,20 @@ private fun ShareCards(kit: CreatedKit, owner: String, files: FileAccess?, revea
                     },
                 ) { Text("Print the cards", style = MaterialTheme.typography.labelLarge) }
             }
-            saved?.let {
-                Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+        }
+        // Text works on every platform, including those without file
+        // dialogs, and carries the kit to another device by any messenger.
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "Or send the kit as text, by message or email. It is locked, so it is safe to send.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            CopyButton(remember(kit) { KitText.encode(kit.kitFile) }, label = "Copy kit as text")
+        }
+        saved?.let {
+            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         for ((index, card) in cards.withIndex()) {
             val (share, code, qr) = card
