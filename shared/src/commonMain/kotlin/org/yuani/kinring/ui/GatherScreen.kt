@@ -18,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -61,14 +62,16 @@ fun GatherScreen(
     mode: GatherMode,
     vault: KitVault,
     kitFile: ByteArray?,
+    kitName: String,
     files: FileAccess?,
-    onKitFile: (ByteArray) -> Unit,
+    onKitFile: (ByteArray, String) -> Unit,
     wide: Boolean,
 ) {
     if (kitFile == null) {
         NoKit(vault, files, onKitFile)
         return
     }
+    var pickError by remember { mutableStateOf<String?>(null) }
 
     // The typed codes survive switching tabs; what was opened does not,
     // so a kit never stays on screen after someone walks away from it.
@@ -94,6 +97,20 @@ fun GatherScreen(
     }
 
     val intro: @Composable () -> Unit = {
+        if (files != null) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Kit: $kitName",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = { pickError = pickKit(vault, files, onKitFile) }) {
+                    Text("Open a different kit", style = MaterialTheme.typography.labelLarge)
+                }
+            }
+            pickError?.let { ErrorText(it) }
+        }
         Text(
             if (mode == GatherMode.OPEN) {
                 "Bring the cards together. Type or paste each code on its own line, in any order."
@@ -202,13 +219,13 @@ fun GatherScreen(
 
 /** Shown when there is no kit in memory: make one, or open a saved file. */
 @Composable
-private fun NoKit(vault: KitVault, files: FileAccess?, onKitFile: (ByteArray) -> Unit) {
+private fun NoKit(vault: KitVault, files: FileAccess?, onKitFile: (ByteArray, String) -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(
             if (files != null) {
                 "Open the kit file first. It is the file saved when the kit was made, " +
-                    "usually named something like \"Mei's kit.kinring\"."
+                    "named something like \"Mei's kit.kinring\"."
             } else {
                 "There is no kit yet. Make one under Create, then come back with its cards."
             },
@@ -217,19 +234,27 @@ private fun NoKit(vault: KitVault, files: FileAccess?, onKitFile: (ByteArray) ->
         if (files != null) {
             Button(
                 modifier = Modifier.heightIn(min = 52.dp),
-                onClick = {
-                    val picked = files.open() ?: return@Button
-                    error = try {
-                        vault.inspect(picked.bytes)
-                        onKitFile(picked.bytes)
-                        null
-                    } catch (failure: KitException) {
-                        Messages.openFailure(failure.reason)
-                    }
-                },
+                onClick = { error = pickKit(vault, files, onKitFile) },
             ) { Text("Open a kit file", style = MaterialTheme.typography.labelLarge) }
         }
         error?.let { ErrorText(it) }
+    }
+}
+
+/**
+ * Asks for a kit file and hands it on if it is one this version can read.
+ *
+ * @return a message to show if the file was not a usable kit; null if a
+ *   kit was opened or the person cancelled.
+ */
+private fun pickKit(vault: KitVault, files: FileAccess, onKitFile: (ByteArray, String) -> Unit): String? {
+    val picked = files.open() ?: return null
+    return try {
+        vault.inspect(picked.bytes)
+        onKitFile(picked.bytes, picked.name)
+        null
+    } catch (failure: KitException) {
+        Messages.openFailure(failure.reason)
     }
 }
 

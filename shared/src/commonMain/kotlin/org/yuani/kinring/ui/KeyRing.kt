@@ -1,5 +1,6 @@
 package org.yuani.kinring.ui
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -10,15 +11,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -79,8 +82,8 @@ fun Gathered.ringState(): RingState? {
  * The ring that shows how close a family is to opening a kit.
  *
  * Every card has a key on the ring, starting at the top and going
- * clockwise in card order; the sealed card is a square seal after the
- * last key. When a card arrives its key fills with brass that spreads
+ * clockwise in card order; the sealed card is a wax seal after the last
+ * key. When a card arrives its key fills with brass that spreads
  * outward and fades, like ink on paper. When enough cards are in, brass
  * runs once around the ring and the ring closes.
  */
@@ -92,15 +95,24 @@ fun KeyRing(state: RingState?, side: Dp = 240.dp) {
         label = "ring",
     )
     val slots = slotsFor(state)
+    val held = state?.held ?: emptySet()
     val fills = List(slots.size) { slot ->
         key(slot) {
-            animateFloatAsState(
-                targetValue = if (slots[slot] in (state?.held ?: emptySet())) 1f else 0f,
-                animationSpec = tween(INK_MILLIS, easing = FastOutSlowInEasing),
-                label = "key",
-            ).value
+            // An Animatable that starts empty, rather than animate*AsState,
+            // which would start at its first target: the first card would
+            // then appear already filled, with no ink.
+            val fill = remember { Animatable(0f) }
+            val target = if (slots[slot] in held) 1f else 0f
+            LaunchedEffect(target) { fill.animateTo(target, tween(INK_MILLIS, easing = FastOutSlowInEasing)) }
+            fill.value
         }
     }
+    val rest by animateFloatAsState(
+        targetValue = if (state?.complete == true) 1f else 0f,
+        animationSpec = tween(CLOSE_MILLIS),
+        label = "rest",
+    )
+    val compact = side < 200.dp
     val description = Messages.ring(state)
 
     Box(
@@ -111,30 +123,34 @@ fun KeyRing(state: RingState?, side: Dp = 240.dp) {
             drawRing(
                 keys = slots.mapIndexed { slot, index -> Key(index == KeyShare.SEALED_INDEX, fills[slot]) },
                 closed = closed,
+                rest = rest,
             )
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             if (state == null) {
                 Text(
                     "No cards yet",
-                    style = MaterialTheme.typography.titleMedium,
+                    style = if (compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
                 Text(
                     "${state.familyHeld.coerceAtMost(state.needed)} of ${state.needed}",
-                    style = MaterialTheme.typography.headlineMedium,
+                    style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineMedium,
                 )
-                Text(
-                    when {
-                        state.complete -> "Ready to open"
-                        state.sealedRequired && state.familyHeld >= state.needed -> "Sealed card needed"
-                        else -> "cards needed"
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
+                // A small ring has room for the count only.
+                if (!compact) {
+                    Text(
+                        when {
+                            state.complete -> "Ready to open"
+                            state.sealedRequired && state.familyHeld >= state.needed -> "Sealed card needed"
+                            else -> "cards needed"
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
         }
     }
@@ -166,6 +182,7 @@ private class Key(val sealed: Boolean, val fill: Float)
 private fun DrawScope.drawRing(
     keys: List<Key>,
     closed: Float,
+    rest: Float = 0f,
     keyFraction: Float = 0.068f,
     ringFraction: Float = 0.036f,
 ) {
@@ -209,7 +226,12 @@ private fun DrawScope.drawRing(
         )
         val ink = if (key.sealed) KinringColors.Moss else KinringColors.Brass
         drawInk(centre, keySize, ink, key.fill, angle)
-        if (key.sealed) drawSeal(centre, keySize, key.fill) else drawKeyBow(centre, keySize, key.fill)
+        // Once the ring is closed, keys that were not needed step back:
+        // their holders still matter, but nothing is missing.
+        val quiet = rest * (1f - key.fill)
+        val bowSize = keySize * (1f - 0.3f * quiet)
+        val alpha = 1f - 0.55f * quiet
+        if (key.sealed) drawSeal(centre, bowSize, key.fill, alpha) else drawKeyBow(centre, bowSize, key.fill, alpha)
     }
 }
 
@@ -243,41 +265,53 @@ private fun DrawScope.drawInk(centre: Offset, keySize: Float, ink: Color, fill: 
 }
 
 /** The round head of a key, with the hole a ring passes through. */
-private fun DrawScope.drawKeyBow(centre: Offset, radius: Float, fill: Float) {
-    drawCircle(color = lerp(KinringColors.Paper, KinringColors.Brass, fill), radius = radius, center = centre)
+private fun DrawScope.drawKeyBow(centre: Offset, radius: Float, fill: Float, alpha: Float) {
+    drawCircle(color = lerp(KinringColors.Paper, KinringColors.Brass, fill), radius = radius, center = centre, alpha = alpha)
     if (fill < 1f) {
         drawCircle(
-            color = KinringColors.Line.copy(alpha = 1f - fill),
+            color = KinringColors.Line,
             radius = radius,
             center = centre,
             style = Stroke(width = radius * 0.18f),
+            alpha = alpha * (1f - fill),
         )
     }
     drawCircle(
         color = lerp(KinringColors.Line, KinringColors.Paper, fill),
         radius = radius * 0.34f,
         center = centre,
+        alpha = alpha,
     )
 }
 
-/** The sealed card: a square seal rather than a key. */
-private fun DrawScope.drawSeal(centre: Offset, radius: Float, fill: Float) {
-    val side = radius * 1.8f
-    val topLeft = Offset(centre.x - side / 2, centre.y - side / 2)
-    val corner = CornerRadius(radius * 0.35f)
-    drawRoundRect(
-        color = lerp(KinringColors.Paper, KinringColors.Moss, fill),
-        topLeft = topLeft,
-        size = Size(side, side),
-        cornerRadius = corner,
-    )
-    if (fill < 1f) {
-        drawRoundRect(
-            color = KinringColors.Line.copy(alpha = 1f - fill),
-            topLeft = topLeft,
-            size = Size(side, side),
-            cornerRadius = corner,
-            style = Stroke(width = radius * 0.18f),
-        )
+/**
+ * The sealed card as a wax seal: a round blob with a scalloped edge and a
+ * pressed ring in the middle. Round like the keys so it sits on the ring
+ * naturally, but the edge sets it apart. An envelope was considered and
+ * rejected: it reads as email, which a kit also contains.
+ */
+private fun DrawScope.drawSeal(centre: Offset, radius: Float, fill: Float, alpha: Float) {
+    val outer = radius * 1.12f
+    val edge = Path()
+    val bumps = 12
+    val steps = bumps * 8
+    for (step in 0..steps) {
+        val theta = 2 * PI * step / steps
+        val r = outer * (1f + 0.07f * cos(bumps * theta).toFloat())
+        val point = Offset(centre.x + r * cos(theta).toFloat(), centre.y + r * sin(theta).toFloat())
+        if (step == 0) edge.moveTo(point.x, point.y) else edge.lineTo(point.x, point.y)
     }
+    edge.close()
+    drawPath(edge, color = lerp(KinringColors.Paper, KinringColors.Moss, fill), alpha = alpha)
+    if (fill < 1f) {
+        drawPath(edge, color = KinringColors.Line, style = Stroke(width = radius * 0.18f), alpha = alpha * (1f - fill))
+    }
+    // The impression: a ring pressed into the wax.
+    drawCircle(
+        color = lerp(KinringColors.Line, KinringColors.MossPale, fill),
+        radius = radius * 0.5f,
+        center = centre,
+        style = Stroke(width = radius * 0.16f),
+        alpha = alpha,
+    )
 }

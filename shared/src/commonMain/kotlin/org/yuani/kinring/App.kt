@@ -71,6 +71,7 @@ fun App() {
                             var kit by remember { mutableStateOf<CreatedKit?>(null) }
                             var kitOwner by remember { mutableStateOf("") }
                             var kitFile by remember { mutableStateOf<ByteArray?>(null) }
+                            var kitName by remember { mutableStateOf("") }
                             // Bumped whenever a different kit is in hand, so codes
                             // typed for the old kit are not kept for the new one.
                             var generation by remember { mutableStateOf(0) }
@@ -89,6 +90,7 @@ fun App() {
                                             kit = made
                                             kitOwner = owner
                                             kitFile = made.kitFile
+                                            kitName = "the one made just now"
                                             generation++
                                         },
                                         wide = wide,
@@ -97,9 +99,11 @@ fun App() {
                                         mode = if (tab == Tab.OPEN) GatherMode.OPEN else GatherMode.DRILL,
                                         vault = vault,
                                         kitFile = kitFile,
+                                        kitName = kitName,
                                         files = services.files,
-                                        onKitFile = {
-                                            kitFile = it
+                                        onKitFile = { bytes, name ->
+                                            kitFile = bytes
+                                            kitName = name
                                             generation++
                                         },
                                         wide = wide,

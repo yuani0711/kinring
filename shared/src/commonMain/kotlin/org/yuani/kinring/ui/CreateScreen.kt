@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -31,7 +30,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import org.yuani.kinring.encoding.ShareCode
@@ -252,23 +250,18 @@ private fun ShareCards(kit: CreatedKit, owner: String, files: FileAccess?, revea
 
         Text("Try it", style = MaterialTheme.typography.titleLarge)
         Text(
-            "Copy a few of these codes into Open or Practice to see the kit come back.",
+            "To see the kit come back, copy every code and paste them into Open or Practice. " +
+                "This is only for trying Kinring out: in real use, the codes should never be kept together.",
             style = MaterialTheme.typography.bodyLarge,
         )
-        SelectionContainer {
-            Text(
-                cards.joinToString("\n") { it.second },
-                fontFamily = FontFamily.Monospace,
-                style = MaterialTheme.typography.bodySmall,
-            )
-        }
+        CopyButton(cards.joinToString("\n") { it.second }, label = "Copy all codes")
     }
 }
 
 private fun buildEntries(unlock: String, email: String, letter: String): List<KitEntry> = listOfNotNull(
     unlock.trim().takeIf { it.isNotEmpty() }?.let { KitEntry(KitCategory.DEVICE_UNLOCK, "Phone", it) },
     email.trim().takeIf { it.isNotEmpty() }?.let { KitEntry(KitCategory.EMAIL, "Main email", it) },
-    letter.trim().takeIf { it.isNotEmpty() }?.let { KitEntry(KitCategory.LETTER, "To my family", it, "My family") },
+    letter.trim().takeIf { it.isNotEmpty() }?.let { KitEntry(KitCategory.LETTER, "To my family", it, "my family") },
 )
 
 @OptIn(ExperimentalTime::class)
