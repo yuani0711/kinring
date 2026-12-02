@@ -4,18 +4,19 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -53,6 +54,7 @@ import org.yuani.kinring.platform.VoicePlayer
 import org.yuani.kinring.platform.VoiceRecorder
 import org.yuani.kinring.print.PrintSheet
 import org.yuani.kinring.qr.ShareQr
+import org.yuani.kinring.sharing.KeyShare
 import org.yuani.kinring.ui.theme.KinringColors
 import org.yuani.kinring.voice.VoiceNote
 
@@ -93,90 +95,111 @@ fun CreateScreen(
     var justMade by remember { mutableStateOf<CreatedKit?>(null) }
     val scope = rememberCoroutineScope()
 
+    val written = unlock.isNotBlank() || email.isNotBlank() || letter.isNotBlank() || draftVoice != null
     val steps: @Composable () -> Unit = {
-        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            StepHeading(1, "Write what your family will need")
-            OutlinedTextField(owner, { owner = it }, label = { Text("Your name") }, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(
-                unlock, { unlock = it },
-                label = { Text("How to unlock your phone") },
-                modifier = Modifier.fillMaxWidth(),
-            )
-            OutlinedTextField(
-                email, { email = it },
-                label = { Text("Your main email account") },
-                modifier = Modifier.fillMaxWidth(),
-            )
-            OutlinedTextField(
-                letter, { letter = it },
-                label = { Text("A letter to your family") },
-                minLines = 4,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            VoiceRecorderPanel(recorder, player, draftVoice, onDraftVoice)
-
-            Spacer(Modifier.height(8.dp))
-            StepHeading(2, "Choose who holds a card")
-            Counter("Cards to hand out", cardCount, 2..MAX_CARDS) {
-                cardCount = it
-                threshold = threshold.coerceAtMost(it)
-            }
-            Counter("Cards needed to open", threshold, 2..cardCount) { threshold = it }
-            Text(
-                "Any $threshold of the $cardCount people can open the kit together. One person alone cannot.",
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                WaxSeal(side = 40.dp)
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Add a sealed card", style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        "Kept in a bank box or with a lawyer. Without it, even the whole family cannot open the kit.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Switch(
-                    checked = sealed,
-                    onCheckedChange = { sealed = it },
-                    // The theme's outline is a pale hairline colour, too faint
-                    // for the thumb of a switch that is off.
-                    colors = SwitchDefaults.colors(
-                        uncheckedThumbColor = KinringColors.InkSoft,
-                        uncheckedBorderColor = KinringColors.InkSoft,
-                        uncheckedTrackColor = KinringColors.Paper,
-                    ),
+        Column {
+            Step(1, "Write what your family will need", if (written) StepState.DONE else StepState.CURRENT) {
+                OutlinedTextField(owner, { owner = it }, label = { Text("Your name") }, modifier = Modifier.fillMaxWidth())
+                GroupLabel("Practical things")
+                OutlinedTextField(
+                    unlock, { unlock = it },
+                    label = { Text("How to unlock your phone") },
+                    modifier = Modifier.fillMaxWidth(),
                 )
+                OutlinedTextField(
+                    email, { email = it },
+                    label = { Text("Your main email account") },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                GroupLabel("Words for your family")
+                OutlinedTextField(
+                    letter, { letter = it },
+                    label = { Text("A letter") },
+                    minLines = 4,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                VoiceRecorderPanel(recorder, player, draftVoice, onDraftVoice)
             }
-
-            Spacer(Modifier.height(8.dp))
-            StepHeading(3, "Make the cards")
-            Button(
-                enabled = !busy,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                onClick = {
-                    val entries = buildEntries(unlock, email, letter)
-                    if (entries.isEmpty() && draftVoice == null) {
-                        error = "Write at least one thing for your family first."
-                        return@Button
-                    }
-                    error = null
-                    busy = true
-                    scope.launch {
-                        try {
-                            val content = KitContent(owner.trim(), nowEpochSeconds(), entries, draftVoice)
-                            val made = vault.create(content, threshold, cardCount, sealed)
-                            justMade = made
-                            onCreated(made, owner.trim())
-                        } finally {
-                            busy = false
-                        }
-                    }
+            Step(
+                2,
+                "Choose who holds a card",
+                when {
+                    kit != null -> StepState.DONE
+                    written -> StepState.CURRENT
+                    else -> StepState.UPCOMING
                 },
             ) {
-                Text(if (kit == null) "Make the cards" else "Make new cards", style = MaterialTheme.typography.labelLarge)
+                Counter("Cards to hand out", cardCount, 2..MAX_CARDS) {
+                    cardCount = it
+                    threshold = threshold.coerceAtMost(it)
+                }
+                Counter("Cards needed to open", threshold, 2..cardCount) { threshold = it }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    WaxSeal(side = 40.dp)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Add a sealed card", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "Kept in a bank box or with a lawyer. Without it, even the whole family cannot open the kit.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Switch(
+                        checked = sealed,
+                        onCheckedChange = { sealed = it },
+                        // The theme's outline is a pale hairline colour, too faint
+                        // for the thumb of a switch that is off.
+                        colors = SwitchDefaults.colors(
+                            uncheckedThumbColor = KinringColors.InkSoft,
+                            uncheckedBorderColor = KinringColors.InkSoft,
+                            uncheckedTrackColor = KinringColors.Paper,
+                        ),
+                    )
+                }
+                // On a narrow screen there is no preview beside the steps, so
+                // the rule is spelled out here instead.
+                if (!wide) Text(Messages.plan(threshold, cardCount, sealed), style = MaterialTheme.typography.bodyLarge)
             }
-            error?.let { ErrorText(it) }
+            Step(
+                3,
+                "Make the cards",
+                when {
+                    kit != null -> StepState.DONE
+                    written -> StepState.CURRENT
+                    else -> StepState.UPCOMING
+                },
+                last = true,
+            ) {
+                Button(
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                    onClick = {
+                        val entries = buildEntries(unlock, email, letter)
+                        if (entries.isEmpty() && draftVoice == null) {
+                            error = "Write at least one thing for your family first."
+                            return@Button
+                        }
+                        error = null
+                        busy = true
+                        scope.launch {
+                            try {
+                                val content = KitContent(owner.trim(), nowEpochSeconds(), entries, draftVoice)
+                                val made = vault.create(content, threshold, cardCount, sealed)
+                                justMade = made
+                                onCreated(made, owner.trim())
+                            } finally {
+                                busy = false
+                            }
+                        }
+                    },
+                ) {
+                    Text(
+                        if (kit == null) "Make the cards" else "Make new cards",
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
+                error?.let { ErrorText(it) }
+            }
         }
     }
 
@@ -186,7 +209,7 @@ fun CreateScreen(
         Row(modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(48.dp)) {
             Column(modifier = Modifier.weight(1f).paneScroll()) { steps() }
             Column(modifier = Modifier.weight(1f).paneScroll(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                if (kit == null) CardsPlaceholder() else ShareCards(kit, kitOwner, files, reveal = kit === justMade)
+                if (kit == null) PlanPreview(threshold, cardCount, sealed) else ShareCards(kit, kitOwner, files, reveal = kit === justMade)
             }
         }
     } else {
@@ -194,23 +217,6 @@ fun CreateScreen(
             steps()
             if (kit != null) ShareCards(kit, kitOwner, files, reveal = kit === justMade)
         }
-    }
-}
-
-/** The right-hand side before any cards exist. */
-@Composable
-private fun CardsPlaceholder() {
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(top = 48.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(20.dp),
-    ) {
-        RingMark(side = 120.dp)
-        Text(
-            "The cards appear here once you make them.",
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 
@@ -230,6 +236,47 @@ private fun Counter(label: String, value: Int, range: IntRange, onChange: (Int) 
             onClick = { onChange(value + 1) },
             modifier = Modifier.semantics { contentDescription = "More" },
         ) { Text("+", style = MaterialTheme.typography.titleLarge) }
+    }
+}
+
+/** A small heading inside a step. */
+@Composable
+private fun GroupLabel(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 8.dp),
+    )
+}
+
+/**
+ * The right-hand side before any cards exist: the choices in step 2 drawn
+ * as the ring the family will see, updating as the numbers change, with
+ * a few plain sentences on how the cards work.
+ */
+@Composable
+private fun PlanPreview(threshold: Int, cardCount: Int, sealed: Boolean) {
+    val held = (1..threshold).toSet() + if (sealed) setOf(KeyShare.SEALED_INDEX) else emptySet()
+    val ring = RingState(cardCount = cardCount, needed = threshold, held = held, sealedRequired = sealed, complete = true)
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(20.dp),
+    ) {
+        KeyRing(ring, side = 240.dp, title = "$threshold of $cardCount", subtitle = "cards open it")
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("How the cards will work", style = MaterialTheme.typography.titleMedium)
+            Text(Messages.plan(threshold, cardCount, sealed), style = MaterialTheme.typography.bodyLarge)
+            for (line in Messages.planDetails(sealed)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Box(
+                        Modifier.padding(top = 10.dp).size(6.dp).clip(CircleShape).background(KinringColors.Brass),
+                    )
+                    Text(line, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
     }
 }
 

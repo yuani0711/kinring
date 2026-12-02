@@ -77,7 +77,7 @@ fun GatherScreen(
 ) {
     var choosing by remember { mutableStateOf(false) }
     if (kitFile == null || choosing) {
-        Column(modifier = if (wide) Modifier.fillMaxSize().paneScroll() else Modifier) {
+        val choose: @Composable () -> Unit = {
             ChooseKit(
                 vault = vault,
                 files = files,
@@ -87,6 +87,16 @@ fun GatherScreen(
                 },
                 onCancel = if (kitFile == null) null else ({ choosing = false }),
             )
+        }
+        if (wide) {
+            // The left explains what opening takes, so the right can be
+            // just the choice.
+            Row(modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(48.dp)) {
+                Column(modifier = Modifier.weight(1f).paneScroll()) { HowItOpens(mode) }
+                Column(modifier = Modifier.weight(1f).paneScroll()) { choose() }
+            }
+        } else {
+            choose()
         }
         return
     }
@@ -318,6 +328,47 @@ private fun EnteredCode(code: String, status: LineStatus?, onRemove: () -> Unit)
 }
 
 /**
+ * What opening a kit takes, as the same rail the Create tab uses, with
+ * the first step current. Shown beside the choice of kit on wide windows.
+ */
+@Composable
+private fun HowItOpens(mode: GatherMode) {
+    Column {
+        Step(1, "The kit", StepState.CURRENT) {
+            Text(
+                "The locked file made with the cards. It is safe to keep many copies, so look in email, " +
+                    "shared drives and drawers.",
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
+        Step(2, "Enough cards", StepState.UPCOMING) {
+            Text(
+                "Each person brings their card. The codes go in one at a time, in any order.",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (mode == GatherMode.OPEN) {
+            Step(3, "Read what was left", StepState.UPCOMING, last = true) {
+                Text(
+                    "Practical things on one side, letters and a voice message on the other.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        } else {
+            Step(3, "Check, without opening", StepState.UPCOMING, last = true) {
+                Text(
+                    "Practice confirms the cards work and shows nothing inside. Do it once a year.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+/**
  * Choosing which kit to open: a saved kit file, where the platform can
  * open files, or kit text pasted from a message, which works everywhere.
  *
@@ -334,9 +385,13 @@ private fun ChooseKit(
     var pasted by remember { mutableStateOf("") }
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(
-            "First, the kit itself. It was saved when the kit was made, as a file named something like " +
-                "\"Mei's kit.kinring\", or sent as text beginning with ${KitText.FIRST_LINE}.",
+            "Choose the kit",
+            style = MaterialTheme.typography.titleLarge,
+        )
+        Text(
+            "A file named something like \"Mei's kit.kinring\", or text beginning with ${KitText.FIRST_LINE}.",
             style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (files != null) {
             Button(
@@ -415,7 +470,6 @@ private fun ReadingView(
     val (letters, practical) = content.entries.partition { it.category == KitCategory.LETTER }
     Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            RingMark(side = 48.dp)
             Column(modifier = Modifier.weight(1f)) {
                 Text("$owner left this for you", style = MaterialTheme.typography.headlineSmall)
                 Text(

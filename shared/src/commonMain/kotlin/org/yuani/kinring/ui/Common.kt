@@ -7,12 +7,14 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,9 +39,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import org.yuani.kinring.ui.theme.KinringColors
 
 /**
  * The three things a person can do. The code calls the last one a drill,
@@ -119,21 +128,89 @@ fun TabBar(selected: Tab, onSelect: (Tab) -> Unit) {
 
 private val TAB_HEIGHT = 48.dp
 
-/** A numbered step heading; used only where the content is a real sequence. */
+/** Where a step stands, for the dot on the rail. */
+enum class StepState { DONE, CURRENT, UPCOMING }
+
+/**
+ * One step on a vertical rail: a numbered dot, a line down to the next
+ * step, and the step's content beside it. The whole sequence can be seen
+ * at a glance, nothing is folded away, and a finished step shows a tick.
+ *
+ * The line is drawn behind the row rather than measured, so steps can hold
+ * any content, text fields included.
+ */
 @Composable
-fun StepHeading(number: Int, title: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(
-            modifier = Modifier.size(32.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
-            contentAlignment = Alignment.Center,
+fun Step(
+    number: Int,
+    title: String,
+    state: StepState,
+    last: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val rail = if (state == StepState.DONE) KinringColors.Moss else KinringColors.Line
+    Row(
+        modifier = Modifier.fillMaxWidth().drawBehind {
+            if (!last) {
+                val x = (STEP_DOT / 2).toPx()
+                drawLine(
+                    color = rail,
+                    start = Offset(x, (STEP_DOT + 6.dp).toPx()),
+                    end = Offset(x, size.height - 6.dp.toPx()),
+                    strokeWidth = 2.dp.toPx(),
+                )
+            }
+        },
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        StepDot(number, state)
+        Column(
+            modifier = Modifier.weight(1f).padding(bottom = if (last) 0.dp else 36.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleLarge,
+                color = if (state == StepState.UPCOMING) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+            content()
+        }
+    }
+}
+
+private val STEP_DOT = 36.dp
+
+@Composable
+private fun StepDot(number: Int, state: StepState) {
+    val fill = when (state) {
+        StepState.DONE -> KinringColors.Moss
+        StepState.CURRENT -> KinringColors.MossPale
+        StepState.UPCOMING -> KinringColors.Mist
+    }
+    Box(
+        modifier = Modifier
+            .size(STEP_DOT)
+            .clip(CircleShape)
+            .background(fill)
+            .then(if (state == StepState.UPCOMING) Modifier.border(1.5.dp, KinringColors.Line, CircleShape) else Modifier),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (state == StepState.DONE) {
+            Canvas(modifier = Modifier.size(14.dp)) {
+                val tick = Path().apply {
+                    moveTo(size.width * 0.05f, size.height * 0.55f)
+                    lineTo(size.width * 0.38f, size.height * 0.88f)
+                    lineTo(size.width * 0.95f, size.height * 0.15f)
+                }
+                drawPath(tick, KinringColors.Paper, style = Stroke(width = 2.4.dp.toPx(), cap = StrokeCap.Round))
+            }
+        } else {
             Text(
                 "$number",
                 style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                color = if (state == StepState.CURRENT) KinringColors.MossDeep else KinringColors.InkSoft,
             )
         }
-        Text(title, style = MaterialTheme.typography.titleLarge)
     }
 }
 

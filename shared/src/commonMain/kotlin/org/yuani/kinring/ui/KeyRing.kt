@@ -89,7 +89,7 @@ fun Gathered.ringState(): RingState? {
  * runs once around the ring and the ring closes.
  */
 @Composable
-fun KeyRing(state: RingState?, side: Dp = 240.dp) {
+fun KeyRing(state: RingState?, side: Dp = 240.dp, title: String? = null, subtitle: String? = null) {
     val closed by animateFloatAsState(
         targetValue = if (state?.complete == true) 1f else 0f,
         animationSpec = tween(CLOSE_MILLIS, easing = FastOutSlowInEasing),
@@ -128,7 +128,12 @@ fun KeyRing(state: RingState?, side: Dp = 240.dp) {
             )
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            if (state == null) {
+            if (title != null) {
+                Text(title, style = MaterialTheme.typography.headlineMedium)
+                subtitle?.let {
+                    Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            } else if (state == null) {
                 Text(
                     "No cards yet",
                     style = if (compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleMedium,

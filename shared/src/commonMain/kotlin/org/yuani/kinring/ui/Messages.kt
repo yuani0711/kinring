@@ -36,6 +36,22 @@ internal object Messages {
         return if (state.complete) "$summary. Ready to open." else "$summary."
     }
 
+    /** The rule chosen in step 2, in one sentence. */
+    fun plan(threshold: Int, cardCount: Int, sealed: Boolean): String =
+        if (sealed) {
+            "Any $threshold of the $cardCount people, together with the sealed card, can open the kit."
+        } else {
+            "Any $threshold of the $cardCount people can open the kit together. Fewer than $threshold see nothing."
+        }
+
+    /** What else to know about the cards, for the preview beside step 2. */
+    fun planDetails(sealed: Boolean): List<String> = buildList {
+        add("Give one card each to people you trust: a partner, children, a sibling, a close friend.")
+        add("Each card alone reveals nothing, so losing one is not a leak, and the others still work.")
+        if (sealed) add("The sealed card stays with a bank or a lawyer until it is needed.")
+        add("Once a year, practise with the cards. Nothing inside is shown.")
+    }
+
     /** Which cards opened a kit, for the line under its title. */
     fun openedWith(shares: List<KeyShare>): String {
         val family = shares.count { !it.isSealed }

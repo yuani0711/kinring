@@ -7,6 +7,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,6 +41,9 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -106,7 +110,7 @@ fun VoiceRecorderPanel(
     DisposableEffect(recorder) { onDispose { if (recording) recorder?.stop() } }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("A voice message", style = MaterialTheme.typography.titleMedium)
+        Text("A voice message", style = MaterialTheme.typography.titleSmall)
         Text(
             "Optional. Up to a minute in your own voice, played to your family when they open the kit.",
             style = MaterialTheme.typography.bodyMedium,
@@ -128,18 +132,13 @@ fun VoiceRecorderPanel(
                 }
             }
             voice != null -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                VoicePlayback(voice, player)
-                Row {
-                    if (recorder != null) {
-                        TextButton(onClick = {
-                            problem = null
-                            recording = recorder.start()
-                            if (!recording) problem = Messages.NO_MICROPHONE
-                        }) { Text("Record again", style = MaterialTheme.typography.labelLarge) }
-                    }
-                    TextButton(onClick = { onVoice(null) }) {
-                        Text("Remove", style = MaterialTheme.typography.labelLarge)
-                    }
+                VoicePlayback(voice, player, onRemove = { onVoice(null) })
+                if (recorder != null) {
+                    TextButton(onClick = {
+                        problem = null
+                        recording = recorder.start()
+                        if (!recording) problem = Messages.NO_MICROPHONE
+                    }) { Text("Record again", style = MaterialTheme.typography.labelLarge) }
                 }
             }
             recorder != null -> OutlinedButton(
@@ -165,10 +164,12 @@ fun VoiceRecorderPanel(
 
 /**
  * A voice message to play: a round play button, the waveform filling with
- * brass as it plays, and the time.
+ * brass as it plays, the time, and, while preparing a kit, a bin to
+ * remove it. A plain panel like the other fields, so the brass of the
+ * waveform is the only colour.
  */
 @Composable
-fun VoicePlayback(voice: VoiceNote, player: VoicePlayer?) {
+fun VoicePlayback(voice: VoiceNote, player: VoicePlayer?, onRemove: (() -> Unit)? = null) {
     val peaks = remember(voice) { voice.peaks(BARS) }
     var playing by remember(voice) { mutableStateOf(false) }
     var progress by remember(voice) { mutableStateOf(0f) }
@@ -190,9 +191,10 @@ fun VoicePlayback(voice: VoiceNote, player: VoicePlayer?) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(MaterialTheme.shapes.large)
-            .background(MaterialTheme.colorScheme.secondaryContainer)
-            .padding(12.dp),
+            .clip(MaterialTheme.shapes.medium)
+            .border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.medium)
+            .background(MaterialTheme.colorScheme.surface)
+            .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -225,6 +227,38 @@ fun VoicePlayback(voice: VoiceNote, player: VoicePlayer?) {
             style = MaterialTheme.typography.titleSmall,
             modifier = Modifier.width(44.dp),
         )
+        if (onRemove != null) BinButton(onRemove)
+    }
+}
+
+/** A small bin, drawn rather than taken from an icon set. */
+@Composable
+private fun BinButton(onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(40.dp)
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = "Remove the voice message" },
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(modifier = Modifier.size(18.dp)) {
+            val ink = KinringColors.InkSoft
+            val line = 1.8.dp.toPx()
+            val w = size.width
+            val h = size.height
+            drawLine(ink, Offset(w * 0.08f, h * 0.22f), Offset(w * 0.92f, h * 0.22f), line, StrokeCap.Round)
+            drawLine(ink, Offset(w * 0.38f, h * 0.08f), Offset(w * 0.62f, h * 0.08f), line, StrokeCap.Round)
+            val body = Path().apply {
+                moveTo(w * 0.18f, h * 0.3f)
+                lineTo(w * 0.25f, h * 0.95f)
+                lineTo(w * 0.75f, h * 0.95f)
+                lineTo(w * 0.82f, h * 0.3f)
+            }
+            drawPath(body, ink, style = Stroke(width = line, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            drawLine(ink, Offset(w * 0.42f, h * 0.42f), Offset(w * 0.44f, h * 0.82f), line, StrokeCap.Round)
+            drawLine(ink, Offset(w * 0.58f, h * 0.42f), Offset(w * 0.56f, h * 0.82f), line, StrokeCap.Round)
+        }
     }
 }
 
