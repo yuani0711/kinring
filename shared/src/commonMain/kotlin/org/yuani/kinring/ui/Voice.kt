@@ -40,10 +40,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.cos
-import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.time.TimeSource
 import kotlinx.coroutines.delay
@@ -231,7 +228,10 @@ fun VoicePlayback(
     }
 }
 
-/** The panel every voice state sits in: plain, like the text fields. */
+/**
+ * The panel every voice state sits in: an outline with no fill, exactly
+ * like the text fields above it, so the voice reads as one more field.
+ */
 @Composable
 private fun Tile(onClick: (() -> Unit)? = null, content: @Composable RowScope.() -> Unit) {
     Row(
@@ -239,7 +239,6 @@ private fun Tile(onClick: (() -> Unit)? = null, content: @Composable RowScope.()
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
             .border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.medium)
-            .background(MaterialTheme.colorScheme.surface)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -337,29 +336,30 @@ private fun BinGlyph() {
     }
 }
 
-/** A circular arrow, for recording again. */
+/** A circular arrow, for recording again: open at the upper right, arrowhead at the top. */
 @Composable
 private fun RedoGlyph() {
     Canvas(modifier = Modifier.size(18.dp)) {
         val ink = KinringColors.InkSoft
         val line = 1.8.dp.toPx()
-        val inset = size.width * 0.12f
+        val inset = size.width * 0.14f
         val radius = (size.width - 2 * inset) / 2
         drawArc(
             color = ink,
-            startAngle = -60f,
+            startAngle = -20f,
             sweepAngle = 290f,
             useCenter = false,
             topLeft = Offset(inset, inset),
             size = Size(radius * 2, radius * 2),
             style = Stroke(width = line, cap = StrokeCap.Round),
         )
-        // The arrowhead where the arc begins, at the upper right.
-        val tip = Offset(center.x + radius * cos(-PI / 3).toFloat(), center.y + radius * sin(-PI / 3).toFloat())
+        // The arc ends at the top, heading right; the arrowhead points that way.
+        val tip = Offset(center.x, center.y - radius)
+        val reach = size.width * 0.17f
         val head = Path().apply {
-            moveTo(tip.x - size.width * 0.22f, tip.y - size.height * 0.04f)
-            lineTo(tip.x, tip.y)
-            lineTo(tip.x - size.width * 0.02f, tip.y - size.height * 0.24f)
+            moveTo(tip.x - reach, tip.y - reach * 0.7f)
+            lineTo(tip.x + reach * 0.1f, tip.y)
+            lineTo(tip.x - reach, tip.y + reach * 0.7f)
         }
         drawPath(head, ink, style = Stroke(width = line, cap = StrokeCap.Round, join = StrokeJoin.Round))
     }

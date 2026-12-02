@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -35,6 +36,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.coerceAtMost
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import org.yuani.kinring.encoding.ShareCode
 import org.yuani.kinring.flow.CodeEntry
@@ -486,6 +488,7 @@ private fun ReadingView(
                 Column(modifier = Modifier.weight(1f).paneScroll(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("What you will need", style = MaterialTheme.typography.titleMedium)
                     for (entry in practical) PracticalEntry(entry)
+                    WhereToStart(practical)
                 }
             }
             val voice = content.voice
@@ -497,7 +500,7 @@ private fun ReadingView(
                     }
                     if (letters.isNotEmpty()) {
                         Text(if (letters.size == 1) "A letter" else "Letters", style = MaterialTheme.typography.titleMedium)
-                        for (entry in letters) LetterEntry(entry)
+                        for (entry in letters) LetterEntry(entry, owner)
                     }
                 }
             }
@@ -550,7 +553,8 @@ private fun KitContents(content: KitContent, files: FileAccess?, player: VoicePl
         )
         for (entry in practical) PracticalEntry(entry)
         content.voice?.let { VoicePlayback(it, player) }
-        for (entry in letters) LetterEntry(entry)
+        for (entry in letters) LetterEntry(entry, owner)
+        if (practical.isNotEmpty()) WhereToStart(practical)
         KitActions(content, files, onClose)
     }
 }
@@ -584,21 +588,72 @@ private fun PracticalEntry(entry: KitEntry) {
     }
 }
 
-/** A letter gets a quieter, more generous treatment than a password. */
+/**
+ * A letter, given room: a quiet paper-coloured sheet, the greeting, the
+ * words, and the writer's name at the foot, as a letter would have it.
+ */
 @Composable
-private fun LetterEntry(entry: KitEntry) {
+private fun LetterEntry(entry: KitEntry, owner: String) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.large)
             .background(MaterialTheme.colorScheme.secondaryContainer)
-            .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(horizontal = 28.dp, vertical = 26.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(
-            if (entry.recipient.isNotBlank()) "To ${entry.recipient}" else entry.title,
+            if (entry.recipient.isNotBlank()) "To ${entry.recipient}," else entry.title,
             style = MaterialTheme.typography.titleMedium,
         )
-        Text(entry.body, style = MaterialTheme.typography.bodyLarge)
+        SelectionContainer {
+            Text(entry.body, style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 30.sp))
+        }
+        Text(
+            "\u2014 $owner",
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.align(Alignment.End),
+        )
+    }
+}
+
+/**
+ * Where a grieving family should begin, drawn from what the kit holds:
+ * the phone first, because sign-in codes go to it; then the email, because
+ * most other passwords reset through it; and a reminder to close the kit.
+ */
+@Composable
+private fun WhereToStart(practical: List<KitEntry>) {
+    val steps = buildList {
+        if (practical.any { it.category == KitCategory.DEVICE_UNLOCK }) {
+            add("Start with the phone. Many accounts send their sign-in codes to it.")
+        }
+        if (practical.any { it.category == KitCategory.EMAIL }) {
+            add("Then the email account. Most other passwords can be reset through it.")
+        }
+        add("When you are done, close the kit. Anyone who can see this screen can read it.")
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp)
+            .clip(MaterialTheme.shapes.large)
+            .background(MaterialTheme.colorScheme.primaryContainer)
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text("Where to start", style = MaterialTheme.typography.titleMedium)
+        for ((index, step) in steps.withIndex()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    "${index + 1}",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.width(16.dp),
+                )
+                Text(step, style = MaterialTheme.typography.bodyLarge)
+            }
+        }
     }
 }
