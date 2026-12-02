@@ -22,11 +22,13 @@ internal class AwtFileAccess : FileAccess {
         return name
     }
 
-    override fun open(): PickedFile? {
+    override fun open(maxBytes: Int): PickedFile? {
         val dialog = FileDialog(null as Frame?, "Open", FileDialog.LOAD)
         dialog.isVisible = true
         val directory = dialog.directory ?: return null
         val name = dialog.file ?: return null
-        return PickedFile(name, File(directory, name).readBytes())
+        val file = File(directory, name)
+        if (file.length() > maxBytes) return PickedFile(name, ByteArray(0), tooLarge = true)
+        return PickedFile(name, file.readBytes())
     }
 }

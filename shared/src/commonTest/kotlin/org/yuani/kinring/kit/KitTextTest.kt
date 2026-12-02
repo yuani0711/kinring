@@ -47,6 +47,12 @@ class KitTextTest {
     }
 
     @Test
+    fun textLongerThanAnyKitIsRefused() {
+        val tooLong = "KINRING KIT 1\n" + "0".repeat(KitVault.MAX_KIT_BYTES * 2) + "\nEND"
+        assertEquals(Reason.TOO_LARGE, assertFailsWith<KitException> { KitText.decode(tooLong) }.reason)
+    }
+
+    @Test
     fun aMissingLineIsReportedAsDamage() {
         val lines = KitText.encode(file).lines().toMutableList()
         lines.removeAt(3)

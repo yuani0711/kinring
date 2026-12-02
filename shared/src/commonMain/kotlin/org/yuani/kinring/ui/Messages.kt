@@ -102,6 +102,7 @@ internal object Messages {
         KitException.Reason.WRONG_KEY -> "One of the cards is damaged, or the kit file was changed."
         KitException.Reason.CORRUPT_CONTENT -> "The kit opened but its contents are damaged."
         KitException.Reason.DAMAGED_TEXT -> "Part of the kit text is missing or changed. Copy all of it again."
+        KitException.Reason.TOO_LARGE -> "This is too large to be a Kinring kit."
     }
 
     fun practice(result: DrillResult): String = when (result) {

@@ -1,4 +1,3 @@
-git add -A
 package org.yuani.kinring.ui
 
 import androidx.compose.foundation.Canvas

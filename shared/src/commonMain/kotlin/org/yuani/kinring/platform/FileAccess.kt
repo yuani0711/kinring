@@ -15,12 +15,16 @@ interface FileAccess {
     fun save(suggestedName: String, bytes: ByteArray): String?
 
     /**
-     * Asks the person to pick a file.
+     * Asks the person to pick a file, reading it only if it is at most
+     * [maxBytes] long, so a huge file never reaches memory.
      *
      * @return the chosen file, or null if they cancelled.
      */
-    fun open(): PickedFile?
+    fun open(maxBytes: Int): PickedFile?
 }
 
-/** A file the person picked: its name, for display, and its contents. */
-class PickedFile(val name: String, val bytes: ByteArray)
+/**
+ * A file the person picked: its name, for display, and its contents.
+ * A file over the size limit comes back with [tooLarge] set and no bytes.
+ */
+class PickedFile(val name: String, val bytes: ByteArray, val tooLarge: Boolean = false)

@@ -443,7 +443,8 @@ private fun ChooseKit(
  *   kit was opened or the person cancelled.
  */
 private fun pickKit(vault: KitVault, files: FileAccess, onKitFile: (ByteArray, String) -> Unit): String? {
-    val picked = files.open() ?: return null
+    val picked = files.open(KitVault.MAX_KIT_BYTES) ?: return null
+    if (picked.tooLarge) return Messages.openFailure(KitException.Reason.TOO_LARGE)
     return try {
         vault.inspect(picked.bytes)
         onKitFile(picked.bytes, picked.name)

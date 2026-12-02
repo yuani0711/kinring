@@ -26,6 +26,9 @@ object KitText {
     private const val SYMBOLS_PER_LINE = 64
     private const val CHECKSUM_SIZE = 4
 
+    /** Symbols in the text of the largest possible kit, with its checksum. */
+    private const val MAX_SYMBOLS = ((KitVault.MAX_KIT_BYTES + CHECKSUM_SIZE) * 8 + 4) / 5
+
     fun encode(kitFile: ByteArray): String {
         val checksum = Crc32.of(kitFile)
         val withChecksum = kitFile + ByteArray(CHECKSUM_SIZE) { (checksum ushr (24 - 8 * it)).toByte() }
@@ -51,6 +54,7 @@ object KitText {
         for (line in lines.drop(start + 1)) {
             if (line.equals(LAST_LINE, ignoreCase = true)) break
             for (char in line) if (!char.isWhitespace() && char != '-') symbols.append(char)
+            if (symbols.length > MAX_SYMBOLS) throw KitException(Reason.TOO_LARGE)
         }
         val bytes = CrockfordBase32.decodeOrNull(symbols.toString()) ?: throw KitException(Reason.DAMAGED_TEXT)
         if (bytes.size <= CHECKSUM_SIZE) throw KitException(Reason.DAMAGED_TEXT)

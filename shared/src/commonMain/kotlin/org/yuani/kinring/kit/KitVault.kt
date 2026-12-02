@@ -75,6 +75,7 @@ class KitVault(
      * @throws KitException if the file is not a kit this version can read.
      */
     fun inspect(kitFile: ByteArray): KitHeader {
+        if (kitFile.size > MAX_KIT_BYTES) throw KitException(Reason.TOO_LARGE)
         if (kitFile.size < MAGIC.size || !kitFile.copyOf(MAGIC.size).contentEquals(MAGIC)) {
             throw KitException(Reason.NOT_A_KIT)
         }
@@ -157,6 +158,10 @@ class KitVault(
         val encoded = KitContentCodec.encode(content)
         val padded = pad(encoded)
         encoded.fill(0)
+        if (HEADER_SIZE + padded.size + TAG_SIZE > MAX_KIT_BYTES) {
+            padded.fill(0)
+            throw KitException(Reason.TOO_LARGE)
+        }
         val sealed = cipher.seal(
             key = key,
             nonce = header.copyOfRange(CONTENT_NONCE_OFFSET, CHECK_NONCE_OFFSET),
@@ -214,8 +219,23 @@ class KitVault(
     internal companion object {
         const val VERSION = 1
 
-        /** Content is padded to a multiple of this, hiding its exact length. */
+        /** Written content is padded to a multiple of this, hiding its exact length. */
         const val PADDING_BLOCK = 1024
+
+        /**
+         * Content larger than [LARGE_CONTENT] holds a voice message, and is
+         * padded to a multiple of this instead: one minute of voice. The
+         * file's size then tells only roughly how many minutes there are.
+         */
+        const val VOICE_PADDING_BLOCK = 480_000
+        const val LARGE_CONTENT = 64 * 1024
+
+        /**
+         * The largest kit file accepted: room for ten minutes of voice and a
+         * great deal of text. Files are checked against it before anything
+         * else, so a huge file cannot exhaust memory.
+         */
+        const val MAX_KIT_BYTES = 8 * 1024 * 1024
 
         private val MAGIC = "KINR".encodeToByteArray()
         private val CHECK_LABEL = "kinring-check-v1".encodeToByteArray()
@@ -230,7 +250,8 @@ class KitVault(
         /** Prefixes the true length, then pads with zeros to a full block. */
         fun pad(content: ByteArray): ByteArray {
             val used = Int.SIZE_BYTES + content.size
-            val padded = ByteArray((used + PADDING_BLOCK - 1) / PADDING_BLOCK * PADDING_BLOCK)
+            val block = if (used > LARGE_CONTENT) VOICE_PADDING_BLOCK else PADDING_BLOCK
+            val padded = ByteArray((used + block - 1) / block * block)
             writeInt(padded, 0, content.size)
             content.copyInto(padded, Int.SIZE_BYTES)
             return padded

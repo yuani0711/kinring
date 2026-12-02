@@ -48,6 +48,7 @@ import org.yuani.kinring.kit.CreatedKit
 import org.yuani.kinring.kit.KitCategory
 import org.yuani.kinring.kit.KitContent
 import org.yuani.kinring.kit.KitEntry
+import org.yuani.kinring.kit.KitException
 import org.yuani.kinring.kit.KitText
 import org.yuani.kinring.kit.KitVault
 import org.yuani.kinring.platform.FileAccess
@@ -188,6 +189,8 @@ fun CreateScreen(
                                 val made = vault.create(content, threshold, cardCount, sealed)
                                 justMade = made
                                 onCreated(made, owner.trim())
+                            } catch (tooMuch: KitException) {
+                                error = "That is more than one kit can hold. Shorten the letter or the recording."
                             } finally {
                                 busy = false
                             }

@@ -33,5 +33,8 @@ class KitException(val reason: Reason) : Exception("Cannot open kit: $reason") {
 
         /** A kit pasted as text has a missing or mistyped part. */
         DAMAGED_TEXT,
+
+        /** Larger than any kit can be, or too much content for one kit. */
+        TOO_LARGE,
     }
 }

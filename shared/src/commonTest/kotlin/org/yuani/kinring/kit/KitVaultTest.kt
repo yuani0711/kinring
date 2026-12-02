@@ -197,6 +197,30 @@ class KitVaultTest {
     }
 
     @Test
+    fun largeContentIsPaddedToWholeMinutesOfVoice() {
+        val oneMinuteOrLess = KitVault.pad(ByteArray(100_000))
+        assertEquals(KitVault.VOICE_PADDING_BLOCK, oneMinuteOrLess.size)
+        assertEquals(2 * KitVault.VOICE_PADDING_BLOCK, KitVault.pad(ByteArray(KitVault.VOICE_PADDING_BLOCK)).size)
+        val bytes = ByteArray(700_000) { it.toByte() }
+        assertContentEquals(bytes, KitVault.unpad(KitVault.pad(bytes)))
+    }
+
+    @Test
+    fun anOversizedFileIsRejectedBeforeAnythingElse() {
+        val huge = ByteArray(KitVault.MAX_KIT_BYTES + 1)
+        assertEquals(KitException.Reason.TOO_LARGE, assertFailsWith<KitException> { vault().inspect(huge) }.reason)
+    }
+
+    @Test
+    fun tooMuchContentForOneKitIsRefused() {
+        val letter = KitEntry(KitCategory.LETTER, "To you", "x".repeat(KitVault.MAX_KIT_BYTES), "you")
+        val failure = assertFailsWith<KitException> {
+            runSuspend { vault().create(KitContent("a", 0, listOf(letter)), 2, 2, false) }
+        }
+        assertEquals(KitException.Reason.TOO_LARGE, failure.reason)
+    }
+
+    @Test
     fun unpadRejectsAnImpossibleLength() {
         assertNull(KitVault.unpad(ByteArray(2)))
         assertNull(KitVault.unpad(byteArrayOf(0x7F, 0, 0, 0, 1, 2, 3)))
