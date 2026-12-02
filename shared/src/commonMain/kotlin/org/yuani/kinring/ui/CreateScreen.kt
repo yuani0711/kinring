@@ -1,27 +1,36 @@
 package org.yuani.kinring.ui
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
@@ -31,142 +40,235 @@ import org.yuani.kinring.kit.KitCategory
 import org.yuani.kinring.kit.KitContent
 import org.yuani.kinring.kit.KitEntry
 import org.yuani.kinring.kit.KitVault
+import org.yuani.kinring.platform.FileAccess
+import org.yuani.kinring.print.PrintSheet
 import org.yuani.kinring.qr.ShareQr
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
-private const val MAX_SHARES = 10
+private const val MAX_CARDS = 10
 
-/** Fill in a few entries, choose who is needed, and create a kit. */
+/**
+ * Preparing a kit is a real sequence, so it is shown as numbered steps:
+ * write what the family needs, choose who holds a card, make the cards.
+ *
+ * On a wide window the steps stay on the left and the cards appear on
+ * the right, beside the choices that produced them.
+ */
 @Composable
-fun CreateScreen(vault: KitVault, kit: CreatedKit?, onCreated: (CreatedKit) -> Unit) {
-    var owner by remember { mutableStateOf("") }
-    var unlock by remember { mutableStateOf("") }
-    var email by remember { mutableStateOf("") }
-    var letter by remember { mutableStateOf("") }
-    var threshold by remember { mutableStateOf(3) }
-    var shareCount by remember { mutableStateOf(5) }
-    var sealed by remember { mutableStateOf(false) }
+fun CreateScreen(
+    vault: KitVault,
+    kit: CreatedKit?,
+    kitOwner: String,
+    files: FileAccess?,
+    onCreated: (CreatedKit, String) -> Unit,
+    wide: Boolean,
+) {
+    // Saveable, so switching tabs and coming back keeps what was written.
+    var owner by rememberSaveable { mutableStateOf("") }
+    var unlock by rememberSaveable { mutableStateOf("") }
+    var email by rememberSaveable { mutableStateOf("") }
+    var letter by rememberSaveable { mutableStateOf("") }
+    var threshold by rememberSaveable { mutableStateOf(3) }
+    var cardCount by rememberSaveable { mutableStateOf(5) }
+    var sealed by rememberSaveable { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    // The kit made during this visit to the tab; its cards are revealed
+    // with a little ceremony. Coming back to the tab later just shows them.
+    var justMade by remember { mutableStateOf<CreatedKit?>(null) }
     val scope = rememberCoroutineScope()
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        OutlinedTextField(owner, { owner = it }, label = { Text("Your name") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(
-            unlock, { unlock = it },
-            label = { Text("How to unlock your phone") },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        OutlinedTextField(
-            email, { email = it },
-            label = { Text("Your main email account") },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        OutlinedTextField(
-            letter, { letter = it },
-            label = { Text("A letter to your family") },
-            minLines = 3,
-            modifier = Modifier.fillMaxWidth(),
-        )
+    val steps: @Composable () -> Unit = {
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            StepHeading(1, "Write what your family will need")
+            OutlinedTextField(owner, { owner = it }, label = { Text("Your name") }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(
+                unlock, { unlock = it },
+                label = { Text("How to unlock your phone") },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                email, { email = it },
+                label = { Text("Your main email account") },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                letter, { letter = it },
+                label = { Text("A letter to your family") },
+                minLines = 4,
+                modifier = Modifier.fillMaxWidth(),
+            )
 
-        Counter(
-            label = "People who hold a share",
-            value = shareCount,
-            range = 2..MAX_SHARES,
-            onChange = {
-                shareCount = it
+            Spacer(Modifier.height(8.dp))
+            StepHeading(2, "Choose who holds a card")
+            Counter("Cards to hand out", cardCount, 2..MAX_CARDS) {
+                cardCount = it
                 threshold = threshold.coerceAtMost(it)
-            },
-        )
-        Counter(
-            label = "Needed to open the kit",
-            value = threshold,
-            range = 2..shareCount,
-            onChange = { threshold = it },
-        )
-        Text("Any $threshold of these $shareCount people, together, can open the kit.")
-
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Switch(checked = sealed, onCheckedChange = { sealed = it })
-            Text("Also require a sealed share, kept in a bank box or with a lawyer")
-        }
-
-        Button(
-            enabled = !busy,
-            onClick = {
-                val entries = buildEntries(unlock, email, letter)
-                if (entries.isEmpty()) {
-                    error = "Write at least one entry."
-                    return@Button
+            }
+            Counter("Cards needed to open", threshold, 2..cardCount) { threshold = it }
+            Text(
+                "Any $threshold of the $cardCount people can open the kit together. One person alone cannot.",
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Add a sealed card", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Kept in a bank box or with a lawyer. Without it, even the whole family cannot open the kit.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
-                error = null
-                busy = true
-                scope.launch {
-                    try {
-                        val content = KitContent(owner.trim(), nowEpochSeconds(), entries)
-                        onCreated(vault.create(content, threshold, shareCount, sealed))
-                    } finally {
-                        busy = false
+                Switch(checked = sealed, onCheckedChange = { sealed = it })
+            }
+
+            Spacer(Modifier.height(8.dp))
+            StepHeading(3, "Make the cards")
+            Button(
+                enabled = !busy,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                onClick = {
+                    val entries = buildEntries(unlock, email, letter)
+                    if (entries.isEmpty()) {
+                        error = "Write at least one thing for your family first."
+                        return@Button
                     }
-                }
-            },
-        ) { Text(if (kit == null) "Create kit" else "Create a new kit") }
-        error?.let { ErrorText(it) }
-
-        if (kit != null) {
-            HorizontalDivider()
-            ShareCards(kit)
+                    error = null
+                    busy = true
+                    scope.launch {
+                        try {
+                            val content = KitContent(owner.trim(), nowEpochSeconds(), entries)
+                            val made = vault.create(content, threshold, cardCount, sealed)
+                            justMade = made
+                            onCreated(made, owner.trim())
+                        } finally {
+                            busy = false
+                        }
+                    }
+                },
+            ) {
+                Text(if (kit == null) "Make the cards" else "Make new cards", style = MaterialTheme.typography.labelLarge)
+            }
+            error?.let { ErrorText(it) }
         }
     }
-}
 
-@Composable
-private fun Counter(label: String, value: Int, range: IntRange, onChange: (Int) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, modifier = Modifier.weight(1f))
-        TextButton(enabled = value > range.first, onClick = { onChange(value - 1) }) { Text("−") }
-        Text("$value", style = MaterialTheme.typography.titleMedium)
-        TextButton(enabled = value < range.last, onClick = { onChange(value + 1) }) { Text("+") }
-    }
-}
-
-/** One card per share, then every code in one block for easy copying. */
-@Composable
-private fun ShareCards(kit: CreatedKit) {
-    val cards = remember(kit) { kit.shares.map { Triple(it, ShareCode.encode(it), ShareQr.encode(it)) } }
-
-    Text("Give one card to each person.", style = MaterialTheme.typography.titleMedium)
-    for ((share, code, qr) in cards) {
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(Messages.shareTitle(share), style = MaterialTheme.typography.titleMedium)
-                QrImage(qr)
-                SelectionContainer {
-                    Text(code, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
-                }
+    if (wide) {
+        Row(horizontalArrangement = Arrangement.spacedBy(48.dp)) {
+            Column(modifier = Modifier.weight(1f)) { steps() }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                if (kit == null) CardsPlaceholder() else ShareCards(kit, kitOwner, files, reveal = kit === justMade)
             }
         }
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            steps()
+            if (kit != null) ShareCards(kit, kitOwner, files, reveal = kit === justMade)
+        }
     }
+}
 
-    Text("All codes, one per line. Copy some into the Open or Drill tab to try them.")
-    SelectionContainer {
+/** The right-hand side before any cards exist. */
+@Composable
+private fun CardsPlaceholder() {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(top = 48.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(20.dp),
+    ) {
+        RingMark(side = 120.dp)
         Text(
-            cards.joinToString("\n") { it.second },
-            fontFamily = FontFamily.Monospace,
-            style = MaterialTheme.typography.bodySmall,
+            "The cards appear here once you make them.",
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+/** A labelled number with large minus and plus buttons. */
+@Composable
+private fun Counter(label: String, value: Int, range: IntRange, onChange: (Int) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        OutlinedIconButton(
+            enabled = value > range.first,
+            onClick = { onChange(value - 1) },
+            modifier = Modifier.semantics { contentDescription = "Fewer" },
+        ) { Text("−", style = MaterialTheme.typography.titleLarge) }
+        Text("$value", style = MaterialTheme.typography.headlineSmall)
+        OutlinedIconButton(
+            enabled = value < range.last,
+            onClick = { onChange(value + 1) },
+            modifier = Modifier.semantics { contentDescription = "More" },
+        ) { Text("+", style = MaterialTheme.typography.titleLarge) }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ShareCards(kit: CreatedKit, owner: String, files: FileAccess?, reveal: Boolean) {
+    val cards = remember(kit) { kit.shares.map { Triple(it, ShareCode.encode(it), ShareQr.encode(it)) } }
+    var saved by remember(kit) { mutableStateOf<String?>(null) }
+    val here = remember { BringIntoViewRequester() }
+    LaunchedEffect(kit) { if (reveal) here.bringIntoView() }
+
+    Column(
+        modifier = Modifier.bringIntoViewRequester(here),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text("Hand out the cards", style = MaterialTheme.typography.titleLarge)
+        Text(
+            "Give one card to each person. Keep the kit file where your family will find it: " +
+                "it is locked, and nobody can read it until enough cards come together.",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        if (files != null) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Button(
+                    modifier = Modifier.heightIn(min = 52.dp),
+                    onClick = {
+                        files.save("${fileStem(owner)}.kinring", kit.kitFile)?.let { saved = "Kit saved as $it." }
+                    },
+                ) { Text("Save the kit file", style = MaterialTheme.typography.labelLarge) }
+                OutlinedButton(
+                    modifier = Modifier.heightIn(min = 52.dp),
+                    onClick = {
+                        val sheet = PrintSheet.html(kit.shares, owner).encodeToByteArray()
+                        files.save("${fileStem(owner)} cards.html", sheet)?.let {
+                            saved = "Cards saved as $it. Open it in a browser and print."
+                        }
+                    },
+                ) { Text("Print the cards", style = MaterialTheme.typography.labelLarge) }
+            }
+            saved?.let {
+                Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        for ((index, card) in cards.withIndex()) {
+            val (share, code, qr) = card
+            if (reveal) InkIn(key = index) { ShareCard(share, code, qr) } else ShareCard(share, code, qr)
+        }
+
+        Text("Try it", style = MaterialTheme.typography.titleLarge)
+        Text(
+            "Copy a few of these codes into Open or Practice to see the kit come back.",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        SelectionContainer {
+            Text(
+                cards.joinToString("\n") { it.second },
+                fontFamily = FontFamily.Monospace,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
     }
 }
 
 private fun buildEntries(unlock: String, email: String, letter: String): List<KitEntry> = listOfNotNull(
     unlock.trim().takeIf { it.isNotEmpty() }?.let { KitEntry(KitCategory.DEVICE_UNLOCK, "Phone", it) },
     email.trim().takeIf { it.isNotEmpty() }?.let { KitEntry(KitCategory.EMAIL, "Main email", it) },
-    letter.trim().takeIf { it.isNotEmpty() }?.let { KitEntry(KitCategory.LETTER, "To my family", it, "Family") },
+    letter.trim().takeIf { it.isNotEmpty() }?.let { KitEntry(KitCategory.LETTER, "To my family", it, "My family") },
 )
 
 @OptIn(ExperimentalTime::class)

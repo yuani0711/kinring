@@ -4,14 +4,17 @@ import org.yuani.kinring.crypto.AuthenticatedCipher
 import org.yuani.kinring.sharing.SecureRandomSource
 
 /**
- * The two things the shared code needs from the operating system.
+ * What the shared code needs from the operating system.
  *
  * @property cipher the platform's AES-256-GCM.
  * @property random the platform's secure random generator.
+ * @property files saving and opening files; null where that is not wired
+ *   up yet, in which case the app hides those buttons.
  */
 class PlatformServices(
     val cipher: AuthenticatedCipher,
     val random: SecureRandomSource,
+    val files: FileAccess? = null,
 )
 
 /**
