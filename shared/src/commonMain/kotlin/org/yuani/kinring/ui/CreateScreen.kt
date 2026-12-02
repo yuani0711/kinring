@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
@@ -265,15 +266,24 @@ private fun PlanPreview(threshold: Int, cardCount: Int, sealed: Boolean) {
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         KeyRing(ring, side = 240.dp, title = "$threshold of $cardCount", subtitle = "cards open it")
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // A narrower measure than the column, with room between points, so
+        // the explanation reads as a few calm sentences rather than a block.
+        Column(
+            modifier = Modifier.widthIn(max = 440.dp).padding(top = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
+        ) {
             Text("How the cards will work", style = MaterialTheme.typography.titleMedium)
             Text(Messages.plan(threshold, cardCount, sealed), style = MaterialTheme.typography.bodyLarge)
             for (line in Messages.planDetails(sealed)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     Box(
-                        Modifier.padding(top = 10.dp).size(6.dp).clip(CircleShape).background(KinringColors.Brass),
+                        Modifier.padding(top = 11.dp).size(6.dp).clip(CircleShape).background(KinringColors.Brass),
                     )
-                    Text(line, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        line,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
         }

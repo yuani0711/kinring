@@ -1,18 +1,25 @@
 package org.yuani.kinring.ui
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -21,10 +28,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import org.yuani.kinring.qr.QrCode
 import org.yuani.kinring.sharing.KeyShare
 import org.yuani.kinring.ui.theme.KinringColors
@@ -91,24 +103,52 @@ private val CardShape = RoundedCornerShape(16.dp)
 private val FaceShape = RoundedCornerShape(topStart = 10.dp, bottomStart = 10.dp, topEnd = 16.dp, bottomEnd = 16.dp)
 
 /**
- * Copies [text] and then says "Copied". The code comes out on one line
- * with its hyphens, exactly as Open and Practice expect it.
+ * Copies [text]. The code comes out on one line with its hyphens, exactly
+ * as Open and Practice expect it.
+ *
+ * After a press the button fills with moss, shows a tick and "Copied" for
+ * two seconds, then returns, so copying again needs no special state.
+ * The button is outlined because copying is never the main action.
  */
 @Suppress("DEPRECATION")
 @Composable
 fun CopyButton(text: String, label: String = "Copy") {
     val clipboard = LocalClipboardManager.current
     var copied by remember(text) { mutableStateOf(false) }
+    LaunchedEffect(copied) {
+        if (copied) {
+            delay(COPIED_MILLIS)
+            copied = false
+        }
+    }
+    val container by animateColorAsState(
+        if (copied) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+        label = "copied",
+    )
     OutlinedButton(
         onClick = {
             clipboard.setText(AnnotatedString(text))
             copied = true
         },
+        colors = ButtonDefaults.outlinedButtonColors(containerColor = container),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
     ) {
+        if (copied) {
+            Canvas(modifier = Modifier.size(14.dp)) {
+                val tick = Path().apply {
+                    moveTo(size.width * 0.05f, size.height * 0.55f)
+                    lineTo(size.width * 0.38f, size.height * 0.88f)
+                    lineTo(size.width * 0.95f, size.height * 0.15f)
+                }
+                drawPath(tick, KinringColors.Moss, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
+            }
+            Spacer(Modifier.width(8.dp))
+        }
         Text(if (copied) "Copied" else label, style = MaterialTheme.typography.labelLarge)
     }
 }
+
+private const val COPIED_MILLIS = 2_000L
 
 /**
  * The code as a fixed grid: every group is four characters in a

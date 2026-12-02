@@ -2,7 +2,9 @@ package org.yuani.kinring.ui
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
@@ -33,6 +35,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.atan2
+import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.sin
 import org.yuani.kinring.flow.Gathered
@@ -95,18 +98,24 @@ fun KeyRing(state: RingState?, side: Dp = 240.dp, title: String? = null, subtitl
         animationSpec = tween(CLOSE_MILLIS, easing = FastOutSlowInEasing),
         label = "ring",
     )
-    val slots = slotsFor(state)
+    // The number of keys glides rather than jumps: a key added slides out
+    // from the top and grows, the others move along the ring to make room,
+    // like beads threaded onto a string; a key removed shrinks back.
+    val beads = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow)
+    val family by animateFloatAsState((state?.cardCount ?: 0).toFloat(), beads, label = "family")
+    val seal by animateFloatAsState(if (state?.sealedRequired == true) 1f else 0f, beads, label = "seal")
     val held = state?.held ?: emptySet()
-    val fills = List(slots.size) { slot ->
-        key(slot) {
-            // An Animatable that starts empty, rather than animate*AsState,
-            // which would start at its first target: the first card would
-            // then appear already filled, with no ink.
-            val fill = remember { Animatable(0f) }
-            val target = if (slots[slot] in held) 1f else 0f
-            LaunchedEffect(target) { fill.animateTo(target, tween(INK_MILLIS, easing = FastOutSlowInEasing)) }
-            fill.value
+    val limit = maxOf(MIN_SLOTS, state?.cardCount ?: 0)
+    val sealFill = inkFill(KeyShare.SEALED_INDEX in held)
+    val familyFills = List(limit) { slot ->
+        key(slot) { inkFill(slot + 1 in held) }
+    }
+    val keys = buildList {
+        for (slot in 0 until minOf(ceil(family).toInt(), limit)) {
+            val scale = (family - slot).coerceIn(0f, 1f)
+            if (scale > 0.01f) add(Key(sealed = false, fill = familyFills[slot], position = slot.toFloat(), scale = scale))
         }
+        if (seal > 0.01f) add(Key(sealed = true, fill = sealFill, position = family, scale = seal))
     }
     val rest by animateFloatAsState(
         targetValue = if (state?.complete == true) 1f else 0f,
@@ -121,11 +130,7 @@ fun KeyRing(state: RingState?, side: Dp = 240.dp, title: String? = null, subtitl
         contentAlignment = Alignment.Center,
     ) {
         Canvas(modifier = Modifier.size(side)) {
-            drawRing(
-                keys = slots.mapIndexed { slot, index -> Key(index == KeyShare.SEALED_INDEX, fills[slot]) },
-                closed = closed,
-                rest = rest,
-            )
+            drawRing(keys = keys, total = family + seal, closed = closed, rest = rest)
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             if (title != null) {
@@ -167,7 +172,8 @@ fun KeyRing(state: RingState?, side: Dp = 240.dp, title: String? = null, subtitl
 fun RingMark(side: Dp = 40.dp) {
     Canvas(modifier = Modifier.size(side)) {
         drawRing(
-            keys = List(3) { Key(sealed = false, fill = 1f) },
+            keys = List(3) { Key(sealed = false, fill = 1f, position = it.toFloat()) },
+            total = 3f,
             closed = 1f,
             keyFraction = 0.16f,
             ringFraction = 0.08f,
@@ -175,18 +181,35 @@ fun RingMark(side: Dp = 40.dp) {
     }
 }
 
-/** The card index shown at each slot, family cards first, seal last. */
-private fun slotsFor(state: RingState?): List<Int> {
-    if (state == null) return emptyList()
-    val family = (1..state.cardCount).toList()
-    return if (state.sealedRequired) family + KeyShare.SEALED_INDEX else family
+/** Keys drawn ahead of time, so the first changes of the counter animate too. */
+private const val MIN_SLOTS = 10
+
+/**
+ * How full a key is, from 0 to 1, moving towards [held]. An Animatable
+ * that starts empty, rather than animate*AsState, which would start at its
+ * first target: the first card would then appear already filled, with no ink.
+ */
+@Composable
+private fun inkFill(held: Boolean): Float {
+    val fill = remember { Animatable(0f) }
+    val target = if (held) 1f else 0f
+    LaunchedEffect(target) { fill.animateTo(target, tween(INK_MILLIS, easing = FastOutSlowInEasing)) }
+    return fill.value
 }
 
-/** One key on the ring and how far it has filled, from 0 to 1. */
-private class Key(val sealed: Boolean, val fill: Float)
+/**
+ * One key on the ring.
+ *
+ * @property fill how far it has filled with ink, from 0 to 1.
+ * @property position where it sits, counted in key spacings from the top;
+ *   fractional while keys are being added or removed.
+ * @property scale its size, from 0 to 1, while it appears or disappears.
+ */
+private class Key(val sealed: Boolean, val fill: Float, val position: Float, val scale: Float = 1f)
 
 private fun DrawScope.drawRing(
     keys: List<Key>,
+    total: Float,
     closed: Float,
     rest: Float = 0f,
     keyFraction: Float = 0.068f,
@@ -223,19 +246,20 @@ private fun DrawScope.drawRing(
         }
     }
 
-    for ((slot, key) in keys.withIndex()) {
+    if (total <= 0f) return
+    for (key in keys) {
         // Start at the top and go clockwise.
-        val angle = -PI / 2 + 2 * PI * slot / keys.size
+        val angle = -PI / 2 + 2 * PI * key.position / total
         val centre = Offset(
             x = center.x + radius * cos(angle).toFloat(),
             y = center.y + radius * sin(angle).toFloat(),
         )
         val ink = if (key.sealed) KinringColors.Moss else KinringColors.Brass
-        drawInk(centre, keySize, ink, key.fill, angle)
+        drawInk(centre, keySize * key.scale, ink, key.fill, angle)
         // Once the ring is closed, keys that were not needed step back:
         // their holders still matter, but nothing is missing.
         val quiet = rest * (1f - key.fill)
-        val bowSize = keySize * (1f - 0.3f * quiet)
+        val bowSize = keySize * key.scale * (1f - 0.3f * quiet)
         val alpha = 1f - 0.55f * quiet
         if (key.sealed) drawWaxSeal(centre, bowSize * 1.15f, key.fill, alpha) else drawKeyBow(centre, bowSize, key.fill, alpha)
     }

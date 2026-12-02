@@ -50,8 +50,11 @@ class VoiceNote(val sampleRate: Int, val sampleCount: Int, val encoded: ByteArra
         /** The rate the apps record at: clear for speech, small when compressed. */
         const val SAMPLE_RATE = 16_000
 
-        /** The longest message the apps record, in seconds. */
-        const val MAX_SECONDS = 60
+        /**
+         * The longest message the apps record, in seconds: ten minutes,
+         * the same as Taiwan's organ donation voice card.
+         */
+        const val MAX_SECONDS = 600
 
         const val MIN_SAMPLE_RATE = 4_000
         const val MAX_SAMPLE_RATE = 48_000

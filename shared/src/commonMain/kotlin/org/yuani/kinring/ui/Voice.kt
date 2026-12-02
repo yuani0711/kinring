@@ -1,10 +1,6 @@
+git add -A
 package org.yuani.kinring.ui
 
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -13,18 +9,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -35,11 +28,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -48,7 +41,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.sqrt
 import kotlin.time.TimeSource
 import kotlinx.coroutines.delay
 import org.yuani.kinring.platform.VoicePlayer
@@ -56,8 +53,11 @@ import org.yuani.kinring.platform.VoiceRecorder
 import org.yuani.kinring.ui.theme.KinringColors
 import org.yuani.kinring.voice.VoiceNote
 
-/** Bars in a waveform. */
+/** Bars in a recorded message's waveform. */
 private const val BARS = 56
+
+/** Bars in the live waveform while recording, a tenth of a second each. */
+private const val LIVE_BARS = 48
 
 /** Below this level throughout, a recording is silence. */
 private const val SILENCE = 64
@@ -66,9 +66,14 @@ private const val SILENCE = 64
 private const val SHORTEST_SECONDS = 0.5
 
 /**
- * Recording a voice message while preparing a kit: record, listen back,
- * record again or remove. Where the platform has no recorder yet, an
- * existing message can still be played.
+ * Recording a voice message while preparing a kit. One tile changes with
+ * the state: an invitation to record, then a live waveform while
+ * recording, then the recording itself with play, record again and remove.
+ * Where the platform has no recorder yet, an existing message can still be
+ * played.
+ *
+ * Nothing on the Create tab is marked optional, because everything is:
+ * a kit needs only one thing written or said.
  */
 @Composable
 fun VoiceRecorderPanel(
@@ -79,14 +84,22 @@ fun VoiceRecorderPanel(
 ) {
     var recording by remember { mutableStateOf(false) }
     var elapsed by remember { mutableStateOf(0.0) }
-    var level by remember { mutableStateOf(0f) }
+    var levels by remember { mutableStateOf(emptyList<Float>()) }
     var problem by remember { mutableStateOf<String?>(null) }
+
+    fun begin() {
+        problem = null
+        levels = emptyList()
+        elapsed = 0.0
+        recording = recorder?.start() == true
+        if (!recording) problem = Messages.NO_MICROPHONE
+    }
 
     fun finish() {
         val samples = recorder?.stop() ?: ShortArray(0)
         recording = false
         if (samples.size < VoiceNote.SAMPLE_RATE * SHORTEST_SECONDS) {
-            problem = "That was too short to keep. Press Record and speak, then press Stop."
+            problem = "That was too short to keep. Press record and speak, then press stop."
         } else if (samples.all { abs(it.toInt()) < SILENCE }) {
             // What a refused microphone permission sounds like on macOS.
             problem = "Only silence was recorded. Check that Kinring may use the microphone: on a Mac, " +
@@ -101,7 +114,7 @@ fun VoiceRecorderPanel(
         val started = TimeSource.Monotonic.markNow()
         while (recording) {
             elapsed = started.elapsedNow().inWholeMilliseconds / 1000.0
-            level = recorder?.level ?: 0f
+            levels = (levels + (recorder?.level ?: 0f)).takeLast(LIVE_BARS)
             if (elapsed >= VoiceNote.MAX_SECONDS) finish()
             delay(100)
         }
@@ -111,46 +124,33 @@ fun VoiceRecorderPanel(
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("A voice message", style = MaterialTheme.typography.titleSmall)
-        Text(
-            "Optional. Up to a minute in your own voice, played to your family when they open the kit.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
         when {
-            recording -> Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                RecordingDot()
+            recording -> Tile {
+                RoundButton(KinringColors.Alarm, "Stop recording", onClick = { finish() }) { StopGlyph() }
+                LiveWave(levels, Modifier.weight(1f))
                 Text(
-                    "${clock(elapsed)} of ${clock(VoiceNote.MAX_SECONDS.toDouble())}",
+                    "${clock(elapsed)} / ${clock(VoiceNote.MAX_SECONDS.toDouble())}",
                     style = MaterialTheme.typography.titleSmall,
                 )
-                LevelMeter(level, Modifier.weight(1f))
-                Button(onClick = { finish() }, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text("Stop", style = MaterialTheme.typography.labelLarge)
-                }
             }
-            voice != null -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                VoicePlayback(voice, player, onRemove = { onVoice(null) })
-                if (recorder != null) {
-                    TextButton(onClick = {
-                        problem = null
-                        recording = recorder.start()
-                        if (!recording) problem = Messages.NO_MICROPHONE
-                    }) { Text("Record again", style = MaterialTheme.typography.labelLarge) }
+            voice != null -> VoicePlayback(
+                voice = voice,
+                player = player,
+                onRedo = if (recorder != null) ({ begin() }) else null,
+                onRemove = { onVoice(null) },
+            )
+            recorder != null -> Tile(onClick = { begin() }) {
+                RoundButton(KinringColors.Alarm.copy(alpha = 0.12f), "Record a voice message", onClick = { begin() }) {
+                    Box(Modifier.size(16.dp).clip(CircleShape).background(KinringColors.Alarm))
                 }
-            }
-            recorder != null -> OutlinedButton(
-                modifier = Modifier.heightIn(min = 48.dp),
-                onClick = {
-                    problem = null
-                    recording = recorder.start()
-                    if (!recording) problem = Messages.NO_MICROPHONE
-                },
-            ) {
-                Box(Modifier.size(10.dp).clip(CircleShape).background(KinringColors.Alarm))
-                Text("  Record a voice message", style = MaterialTheme.typography.labelLarge)
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("Record in your own voice", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        "Up to ten minutes. Some people say thank you, sorry, I love you, and goodbye.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
             else -> Text(
                 "Recording works in the desktop app for now.",
@@ -164,12 +164,17 @@ fun VoiceRecorderPanel(
 
 /**
  * A voice message to play: a round play button, the waveform filling with
- * brass as it plays, the time, and, while preparing a kit, a bin to
- * remove it. A plain panel like the other fields, so the brass of the
+ * brass as it plays and the time; while preparing a kit, also record again
+ * and remove. A plain panel like the text fields, so the brass of the
  * waveform is the only colour.
  */
 @Composable
-fun VoicePlayback(voice: VoiceNote, player: VoicePlayer?, onRemove: (() -> Unit)? = null) {
+fun VoicePlayback(
+    voice: VoiceNote,
+    player: VoicePlayer?,
+    onRedo: (() -> Unit)? = null,
+    onRemove: (() -> Unit)? = null,
+) {
     val peaks = remember(voice) { voice.peaks(BARS) }
     var playing by remember(voice) { mutableStateOf(false) }
     var progress by remember(voice) { mutableStateOf(0f) }
@@ -188,26 +193,21 @@ fun VoicePlayback(voice: VoiceNote, player: VoicePlayer?, onRemove: (() -> Unit)
     }
     DisposableEffect(voice) { onDispose { player?.stop() } }
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
-            .border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.medium)
-            .background(MaterialTheme.colorScheme.surface)
-            .padding(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        PlayButton(playing = playing, enabled = player != null) {
-            if (player == null) return@PlayButton
-            if (playing) {
-                player.stop()
-                playing = false
-            } else {
-                playing = true
-                player.play(voice.samples(), voice.sampleRate) { playing = false }
-            }
-        }
+    Tile {
+        RoundButton(
+            colour = if (player != null) KinringColors.Moss else KinringColors.Line,
+            label = if (playing) "Stop the voice message" else "Play the voice message",
+            onClick = {
+                if (player == null) return@RoundButton
+                if (playing) {
+                    player.stop()
+                    playing = false
+                } else {
+                    playing = true
+                    player.play(voice.samples(), voice.sampleRate) { playing = false }
+                }
+            },
+        ) { if (playing) StopGlyph() else PlayGlyph() }
         Canvas(modifier = Modifier.weight(1f).height(40.dp)) {
             val slot = size.width / peaks.size
             val bar = slot * 0.55f
@@ -227,102 +227,142 @@ fun VoicePlayback(voice: VoiceNote, player: VoicePlayer?, onRemove: (() -> Unit)
             style = MaterialTheme.typography.titleSmall,
             modifier = Modifier.width(44.dp),
         )
-        if (onRemove != null) BinButton(onRemove)
+        if (onRedo != null) IconSpot("Record again", onRedo) { RedoGlyph() }
+        if (onRemove != null) IconSpot("Remove the voice message", onRemove) { BinGlyph() }
     }
 }
 
-/** A small bin, drawn rather than taken from an icon set. */
+/** The panel every voice state sits in: plain, like the text fields. */
 @Composable
-private fun BinButton(onClick: () -> Unit) {
+private fun Tile(onClick: (() -> Unit)? = null, content: @Composable RowScope.() -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.medium)
+            .background(MaterialTheme.colorScheme.surface)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        content = content,
+    )
+}
+
+/** The microphone's loudness over the last few seconds, newest on the right. */
+@Composable
+private fun LiveWave(levels: List<Float>, modifier: Modifier) {
+    Canvas(modifier = modifier.height(40.dp)) {
+        val slot = size.width / LIVE_BARS
+        val bar = slot * 0.55f
+        val offset = LIVE_BARS - levels.size
+        for ((index, level) in levels.withIndex()) {
+            // Speech rarely nears full scale; lift quiet levels so the bars move.
+            val height = maxOf(size.height * minOf(1f, sqrt(level) * 1.4f), 3.dp.toPx())
+            drawRoundRect(
+                color = KinringColors.Alarm.copy(alpha = 0.75f),
+                topLeft = Offset((offset + index) * slot + (slot - bar) / 2, (size.height - height) / 2),
+                size = Size(bar, height),
+                cornerRadius = CornerRadius(bar / 2),
+            )
+        }
+    }
+}
+
+/** A large round button with a glyph, for play, record and stop. */
+@Composable
+private fun RoundButton(colour: Color, label: String, onClick: () -> Unit, glyph: @Composable () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .background(colour)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) { glyph() }
+}
+
+/** A small round target for an icon, 40 dp, labelled for screen readers. */
+@Composable
+private fun IconSpot(label: String, onClick: () -> Unit, glyph: @Composable () -> Unit) {
     Box(
         modifier = Modifier
             .size(40.dp)
             .clip(CircleShape)
             .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = "Remove the voice message" },
-        contentAlignment = Alignment.Center,
-    ) {
-        Canvas(modifier = Modifier.size(18.dp)) {
-            val ink = KinringColors.InkSoft
-            val line = 1.8.dp.toPx()
-            val w = size.width
-            val h = size.height
-            drawLine(ink, Offset(w * 0.08f, h * 0.22f), Offset(w * 0.92f, h * 0.22f), line, StrokeCap.Round)
-            drawLine(ink, Offset(w * 0.38f, h * 0.08f), Offset(w * 0.62f, h * 0.08f), line, StrokeCap.Round)
-            val body = Path().apply {
-                moveTo(w * 0.18f, h * 0.3f)
-                lineTo(w * 0.25f, h * 0.95f)
-                lineTo(w * 0.75f, h * 0.95f)
-                lineTo(w * 0.82f, h * 0.3f)
-            }
-            drawPath(body, ink, style = Stroke(width = line, cap = StrokeCap.Round, join = StrokeJoin.Round))
-            drawLine(ink, Offset(w * 0.42f, h * 0.42f), Offset(w * 0.44f, h * 0.82f), line, StrokeCap.Round)
-            drawLine(ink, Offset(w * 0.58f, h * 0.42f), Offset(w * 0.56f, h * 0.82f), line, StrokeCap.Round)
-        }
-    }
-}
-
-@Composable
-private fun PlayButton(playing: Boolean, enabled: Boolean, onClick: () -> Unit) {
-    val label = if (playing) "Stop the voice message" else "Play the voice message"
-    Box(
-        modifier = Modifier
-            .size(48.dp)
-            .clip(CircleShape)
-            .background(if (enabled) KinringColors.Moss else KinringColors.Line)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
-    ) {
-        Canvas(modifier = Modifier.size(16.dp)) {
-            if (playing) {
-                drawRoundRect(
-                    color = KinringColors.Paper,
-                    topLeft = Offset(size.width * 0.1f, size.height * 0.1f),
-                    size = Size(size.width * 0.8f, size.height * 0.8f),
-                    cornerRadius = CornerRadius(size.width * 0.12f),
-                )
-            } else {
-                val triangle = Path().apply {
-                    moveTo(size.width * 0.2f, 0f)
-                    lineTo(size.width, size.height / 2)
-                    lineTo(size.width * 0.2f, size.height)
-                    close()
-                }
-                drawPath(triangle, color = KinringColors.Paper)
-            }
+    ) { glyph() }
+}
+
+@Composable
+private fun PlayGlyph() {
+    Canvas(modifier = Modifier.size(16.dp)) {
+        val triangle = Path().apply {
+            moveTo(size.width * 0.2f, 0f)
+            lineTo(size.width, size.height / 2)
+            lineTo(size.width * 0.2f, size.height)
+            close()
         }
+        drawPath(triangle, color = KinringColors.Paper)
     }
 }
 
-/** A red dot that breathes while the microphone is on. */
 @Composable
-private fun RecordingDot() {
-    val breath by rememberInfiniteTransition(label = "recording").animateFloat(
-        initialValue = 1f,
-        targetValue = 0.3f,
-        animationSpec = infiniteRepeatable(tween(700), RepeatMode.Reverse),
-        label = "dot",
-    )
-    Box(Modifier.size(14.dp).alpha(breath).clip(CircleShape).background(KinringColors.Alarm))
+private fun StopGlyph() {
+    Canvas(modifier = Modifier.size(14.dp)) {
+        drawRoundRect(color = KinringColors.Paper, cornerRadius = CornerRadius(size.width * 0.15f))
+    }
 }
 
-/** A thin bar showing how loud the microphone hears the speaker. */
+/** A bin, drawn rather than taken from an icon set. */
 @Composable
-private fun LevelMeter(level: Float, modifier: Modifier) {
-    Box(
-        modifier = modifier
-            .height(6.dp)
-            .clip(CircleShape)
-            .background(KinringColors.Line),
-    ) {
-        Box(
-            Modifier
-                .fillMaxWidth(level.coerceIn(0f, 1f))
-                .height(6.dp)
-                .clip(CircleShape)
-                .background(KinringColors.Moss),
+private fun BinGlyph() {
+    Canvas(modifier = Modifier.size(18.dp)) {
+        val ink = KinringColors.InkSoft
+        val line = 1.8.dp.toPx()
+        val w = size.width
+        val h = size.height
+        drawLine(ink, Offset(w * 0.08f, h * 0.22f), Offset(w * 0.92f, h * 0.22f), line, StrokeCap.Round)
+        drawLine(ink, Offset(w * 0.38f, h * 0.08f), Offset(w * 0.62f, h * 0.08f), line, StrokeCap.Round)
+        val body = Path().apply {
+            moveTo(w * 0.18f, h * 0.3f)
+            lineTo(w * 0.25f, h * 0.95f)
+            lineTo(w * 0.75f, h * 0.95f)
+            lineTo(w * 0.82f, h * 0.3f)
+        }
+        drawPath(body, ink, style = Stroke(width = line, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawLine(ink, Offset(w * 0.42f, h * 0.42f), Offset(w * 0.44f, h * 0.82f), line, StrokeCap.Round)
+        drawLine(ink, Offset(w * 0.58f, h * 0.42f), Offset(w * 0.56f, h * 0.82f), line, StrokeCap.Round)
+    }
+}
+
+/** A circular arrow, for recording again. */
+@Composable
+private fun RedoGlyph() {
+    Canvas(modifier = Modifier.size(18.dp)) {
+        val ink = KinringColors.InkSoft
+        val line = 1.8.dp.toPx()
+        val inset = size.width * 0.12f
+        val radius = (size.width - 2 * inset) / 2
+        drawArc(
+            color = ink,
+            startAngle = -60f,
+            sweepAngle = 290f,
+            useCenter = false,
+            topLeft = Offset(inset, inset),
+            size = Size(radius * 2, radius * 2),
+            style = Stroke(width = line, cap = StrokeCap.Round),
         )
+        // The arrowhead where the arc begins, at the upper right.
+        val tip = Offset(center.x + radius * cos(-PI / 3).toFloat(), center.y + radius * sin(-PI / 3).toFloat())
+        val head = Path().apply {
+            moveTo(tip.x - size.width * 0.22f, tip.y - size.height * 0.04f)
+            lineTo(tip.x, tip.y)
+            lineTo(tip.x - size.width * 0.02f, tip.y - size.height * 0.24f)
+        }
+        drawPath(head, ink, style = Stroke(width = line, cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
 }
 
