@@ -35,6 +35,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.coerceAtMost
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import org.yuani.kinring.encoding.ShareCode
+import org.yuani.kinring.flow.CodeEntry
+import org.yuani.kinring.flow.LineStatus
 import org.yuani.kinring.flow.ShareCollector
 import org.yuani.kinring.kit.DrillResult
 import org.yuani.kinring.kit.KitCategory
@@ -85,14 +88,17 @@ fun GatherScreen(
         return
     }
 
-    // The typed codes survive switching tabs; what was opened does not,
-    // so a kit never stays on screen after someone walks away from it.
-    var text by rememberSaveable { mutableStateOf("") }
+    // Entered codes, one canonical code a line, and whatever is being
+    // typed. Both survive switching tabs; what was opened does not, so a
+    // kit never stays on screen after someone walks away from it.
+    var codes by rememberSaveable { mutableStateOf("") }
+    var input by rememberSaveable { mutableStateOf("") }
     var opened by remember { mutableStateOf<KitContent?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     var passed by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
-    val gathered = remember(text) { ShareCollector.collect(text) }
+    val gathered = remember(codes) { ShareCollector.collect(codes) }
+    val entered = remember(codes) { codes.lines().filter { it.isNotBlank() } }
     val ring = gathered.ringState()
     val scope = rememberCoroutineScope()
     val result = remember { BringIntoViewRequester() }
@@ -122,7 +128,7 @@ fun GatherScreen(
         }
         Text(
             if (mode == GatherMode.OPEN) {
-                "Bring the cards together. Type or paste each code on its own line, in any order."
+                "Bring the cards together and add each card's code, in any order."
             } else {
                 "Check that the cards still work, without opening the kit. Nothing inside is shown."
             },
@@ -131,18 +137,44 @@ fun GatherScreen(
     }
     val entry: @Composable () -> Unit = {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            for ((index, code) in entered.withIndex()) {
+                val status = gathered.lines.firstOrNull { it.lineNumber == index + 1 }?.status
+                InkIn(key = "$index-$code") {
+                    EnteredCode(code, status, onRemove = {
+                        codes = entered.filterIndexed { other, _ -> other != index }.joinToString("\n")
+                        reset()
+                    })
+                }
+            }
             OutlinedTextField(
-                value = text,
-                onValueChange = {
-                    text = it
+                value = input,
+                onValueChange = { typed ->
+                    // Complete codes move to the list at once; anything else
+                    // stays in the field, exactly as typed.
+                    val absorbed = CodeEntry.absorb(typed)
+                    if (absorbed.accepted.isEmpty()) {
+                        input = typed
+                    } else {
+                        codes = (entered + absorbed.accepted).joinToString("\n")
+                        input = absorbed.remaining
+                    }
                     reset()
                 },
-                label = { Text("Card codes") },
-                minLines = 5,
+                label = { Text(if (entered.isEmpty()) "Type or paste a card code" else "Add another card") },
+                supportingText = {
+                    val problem = CodeEntry.problem(input)
+                    when {
+                        problem != null -> Text(Messages.codeProblem(problem), color = MaterialTheme.colorScheme.error)
+                        input.isNotBlank() -> Text("${CodeEntry.symbolCount(input)} of ${CodeEntry.CODE_SYMBOLS} characters")
+                        else -> Text("Several codes can be pasted at once.")
+                    }
+                },
+                isError = CodeEntry.problem(input) != null,
+                minLines = 2,
+                maxLines = 4,
                 textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
                 modifier = Modifier.fillMaxWidth(),
             )
-            for (problem in gathered.problems) ErrorText(Messages.line(problem))
             Button(
                 enabled = gathered.isComplete && !busy,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
@@ -190,7 +222,8 @@ fun GatherScreen(
                         content = content,
                         files = files,
                         onClose = {
-                            text = ""
+                            codes = ""
+                            input = ""
                             reset()
                         },
                     )
@@ -223,6 +256,42 @@ fun GatherScreen(
             entry()
             outcome()
         }
+    }
+}
+
+/**
+ * One entered card: which card it is, the ends of its code so it can be
+ * matched to the paper, and what is wrong with it, if anything.
+ */
+@Composable
+private fun EnteredCode(code: String, status: LineStatus?, onRemove: () -> Unit) {
+    val share = remember(code) { ShareCode.decode(code) }
+    val problem = status?.let { Messages.entryProblem(it) }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .border(
+                1.dp,
+                if (problem != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline,
+                MaterialTheme.shapes.medium,
+            )
+            .background(MaterialTheme.colorScheme.surface)
+            .padding(start = 16.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (share.isSealed) WaxSeal(side = 28.dp)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(Messages.shareTitle(share), style = MaterialTheme.typography.titleSmall)
+            Text(
+                "${code.take(9)} \u2026 ${code.takeLast(4)}",
+                style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            problem?.let { ErrorText(it) }
+        }
+        TextButton(onClick = onRemove) { Text("Remove", style = MaterialTheme.typography.labelLarge) }
     }
 }
 

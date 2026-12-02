@@ -48,7 +48,16 @@ private val colors = lightColorScheme(
     onSurface = KinringColors.Ink,
     surfaceVariant = Color(0xFFE6EBE6),
     onSurfaceVariant = KinringColors.InkSoft,
+    // Material's container tones default to a lilac grey; these keep every
+    // component (switch tracks, menus, chips) inside the moss-and-mist palette.
+    surfaceTint = KinringColors.Moss,
+    surfaceContainerLowest = KinringColors.Paper,
+    surfaceContainerLow = Color(0xFFF7F9F6),
+    surfaceContainer = Color(0xFFEFF3EF),
+    surfaceContainerHigh = Color(0xFFE9EEE9),
+    surfaceContainerHighest = Color(0xFFE3E9E4),
     outline = KinringColors.Line,
+    outlineVariant = KinringColors.Line,
     error = KinringColors.Alarm,
     onError = KinringColors.Paper,
 )

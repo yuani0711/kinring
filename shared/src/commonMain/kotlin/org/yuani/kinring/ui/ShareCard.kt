@@ -1,19 +1,17 @@
 package org.yuani.kinring.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
@@ -33,30 +32,37 @@ import org.yuani.kinring.ui.theme.KinringColors
 private const val GROUPS_PER_ROW = 3
 
 /**
- * One share as a physical card: a brass edge, the QR code on the left,
- * and the code on the right in rows of three groups, so a person copying
- * it by hand can keep their place. Laid out side by side so a whole set
- * of cards can be looked over without much scrolling.
+ * One share as a physical card in a brass sleeve: the brass shows as a
+ * spine down the left and follows the rounded corners exactly, because
+ * the card's face is a second rounded panel laid on top of it rather
+ * than a stripe clipped by the corners.
+ *
+ * The QR code sits on the left; the code sits on the right in rows of
+ * three groups, so a person copying it by hand can keep their place,
+ * with the copy action directly under it.
  */
 @Composable
 fun ShareCard(share: KeyShare, code: String, qr: QrCode) {
-    val edge = if (share.isSealed) KinringColors.Moss else KinringColors.Brass
-    Row(
+    val sleeve = if (share.isSealed) KinringColors.Moss else KinringColors.Brass
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(IntrinsicSize.Min)
-            .clip(MaterialTheme.shapes.large)
-            .border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.large)
-            .background(MaterialTheme.colorScheme.surface),
+            .shadow(elevation = 2.dp, shape = CardShape)
+            .clip(CardShape)
+            .background(sleeve)
+            .padding(start = SPINE),
     ) {
-        Column(modifier = Modifier.width(6.dp).fillMaxHeight().background(edge)) {}
         Column(
-            modifier = Modifier.padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 14.dp).fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(FaceShape)
+                .background(MaterialTheme.colorScheme.surface)
+                .padding(horizontal = 20.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (share.isSealed) WaxSeal(side = 36.dp)
-                Column(modifier = Modifier.weight(1f)) {
+                Column {
                     Text(Messages.shareTitle(share), style = MaterialTheme.typography.titleMedium)
                     Text(
                         Messages.shareRequirement(share),
@@ -64,15 +70,25 @@ fun ShareCard(share: KeyShare, code: String, qr: QrCode) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                CopyButton(code)
             }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                QrImage(qr, side = 132.dp)
-                CodeGrid(code)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                QrImage(qr, side = 136.dp)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CodeGrid(code)
+                    CopyButton(code, label = "Copy code")
+                }
             }
         }
     }
 }
+
+/** How much of the brass sleeve shows down the left. */
+private val SPINE = 6.dp
+
+private val CardShape = RoundedCornerShape(16.dp)
+
+/** The face's left corners are tighter by the spine's width, so the brass stays even round the curve. */
+private val FaceShape = RoundedCornerShape(topStart = 10.dp, bottomStart = 10.dp, topEnd = 16.dp, bottomEnd = 16.dp)
 
 /**
  * Copies [text] and then says "Copied". The code comes out on one line
@@ -83,10 +99,13 @@ fun ShareCard(share: KeyShare, code: String, qr: QrCode) {
 fun CopyButton(text: String, label: String = "Copy") {
     val clipboard = LocalClipboardManager.current
     var copied by remember(text) { mutableStateOf(false) }
-    TextButton(onClick = {
-        clipboard.setText(AnnotatedString(text))
-        copied = true
-    }) {
+    OutlinedButton(
+        onClick = {
+            clipboard.setText(AnnotatedString(text))
+            copied = true
+        },
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+    ) {
         Text(if (copied) "Copied" else label, style = MaterialTheme.typography.labelLarge)
     }
 }

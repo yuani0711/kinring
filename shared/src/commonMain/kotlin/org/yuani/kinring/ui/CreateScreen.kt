@@ -1,8 +1,12 @@
 package org.yuani.kinring.ui
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,6 +22,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -29,6 +34,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -45,6 +51,7 @@ import org.yuani.kinring.kit.KitVault
 import org.yuani.kinring.platform.FileAccess
 import org.yuani.kinring.print.PrintSheet
 import org.yuani.kinring.qr.ShareQr
+import org.yuani.kinring.ui.theme.KinringColors
 
 private const val MAX_CARDS = 10
 
@@ -121,7 +128,17 @@ fun CreateScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Switch(checked = sealed, onCheckedChange = { sealed = it })
+                Switch(
+                    checked = sealed,
+                    onCheckedChange = { sealed = it },
+                    // The theme's outline is a pale hairline colour, too faint
+                    // for the thumb of a switch that is off.
+                    colors = SwitchDefaults.colors(
+                        uncheckedThumbColor = KinringColors.InkSoft,
+                        uncheckedBorderColor = KinringColors.InkSoft,
+                        uncheckedTrackColor = KinringColors.Paper,
+                    ),
+                )
             }
 
             Spacer(Modifier.height(8.dp))
@@ -212,30 +229,61 @@ private fun Counter(label: String, value: Int, range: IntRange, onChange: (Int) 
 @Composable
 private fun ShareCards(kit: CreatedKit, owner: String, files: FileAccess?, reveal: Boolean) {
     val cards = remember(kit) { kit.shares.map { Triple(it, ShareCode.encode(it), ShareQr.encode(it)) } }
-    var saved by remember(kit) { mutableStateOf<String?>(null) }
     val here = remember { BringIntoViewRequester() }
     LaunchedEffect(kit) { if (reveal) here.bringIntoView() }
 
     Column(
         modifier = Modifier.bringIntoViewRequester(here),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
-        Text("Hand out the cards", style = MaterialTheme.typography.titleLarge)
+        KeepTheKit(kit, owner, files)
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text("Hand out the cards", style = MaterialTheme.typography.titleLarge)
+            Text("Give one card to each person, and only one.", style = MaterialTheme.typography.bodyLarge)
+            for ((index, card) in cards.withIndex()) {
+                val (share, code, qr) = card
+                if (reveal) InkIn(key = index) { ShareCard(share, code, qr) } else ShareCard(share, code, qr)
+            }
+        }
+        TryIt(cards.joinToString("\n") { it.second })
+    }
+}
+
+/**
+ * The kit itself: what it is and the ways to keep it. Grouped in one
+ * panel so the three actions read as one choice, not three stray links.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun KeepTheKit(kit: CreatedKit, owner: String, files: FileAccess?) {
+    var saved by remember(kit) { mutableStateOf<String?>(null) }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.large)
+            .background(MaterialTheme.colorScheme.primaryContainer)
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text("Keep the kit", style = MaterialTheme.typography.titleLarge)
         Text(
-            "Give one card to each person. Keep the kit file where your family will find it: " +
-                "it is locked, and nobody can read it until enough cards come together.",
+            "The kit holds everything you wrote, locked. Keep copies where your family will find them: " +
+                "nobody can read it until enough cards come together.",
             style = MaterialTheme.typography.bodyLarge,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             if (files != null) {
                 Button(
-                    modifier = Modifier.heightIn(min = 52.dp),
+                    modifier = Modifier.heightIn(min = 48.dp),
                     onClick = {
                         files.save("${fileStem(owner)}.kinring", kit.kitFile)?.let { saved = "Kit saved as $it." }
                     },
                 ) { Text("Save the kit file", style = MaterialTheme.typography.labelLarge) }
                 OutlinedButton(
-                    modifier = Modifier.heightIn(min = 52.dp),
+                    modifier = Modifier.heightIn(min = 48.dp),
                     onClick = {
                         val sheet = PrintSheet.html(kit.shares, owner).encodeToByteArray()
                         files.save("${fileStem(owner)} cards.html", sheet)?.let {
@@ -244,33 +292,37 @@ private fun ShareCards(kit: CreatedKit, owner: String, files: FileAccess?, revea
                     },
                 ) { Text("Print the cards", style = MaterialTheme.typography.labelLarge) }
             }
-        }
-        // Text works on every platform, including those without file
-        // dialogs, and carries the kit to another device by any messenger.
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "Or send the kit as text, by message or email. It is locked, so it is safe to send.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
-            )
+            // Text works on every platform, including those without file
+            // dialogs, and carries the kit to another device by any messenger.
             CopyButton(remember(kit) { KitText.encode(kit.kitFile) }, label = "Copy kit as text")
         }
-        saved?.let {
-            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        for ((index, card) in cards.withIndex()) {
-            val (share, code, qr) = card
-            if (reveal) InkIn(key = index) { ShareCard(share, code, qr) } else ShareCard(share, code, qr)
-        }
-
-        Text("Try it", style = MaterialTheme.typography.titleLarge)
         Text(
-            "To see the kit come back, copy every code and paste them into Open or Practice. " +
-                "This is only for trying Kinring out: in real use, the codes should never be kept together.",
-            style = MaterialTheme.typography.bodyLarge,
+            saved ?: "Copied text can be sent by message or email. It is the same locked kit.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        CopyButton(cards.joinToString("\n") { it.second }, label = "Copy all codes")
+    }
+}
+
+/** A quiet panel at the end for trying Kinring out with every code at once. */
+@Composable
+private fun TryIt(allCodes: String) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.large)
+            .border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.large)
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text("Try it", style = MaterialTheme.typography.titleMedium)
+        Text(
+            "Copy every code and paste some of them into Open or Practice to see the kit come back. " +
+                "This is only for trying Kinring out: in real use, the codes are never kept together.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        CopyButton(allCodes, label = "Copy all codes")
     }
 }
 

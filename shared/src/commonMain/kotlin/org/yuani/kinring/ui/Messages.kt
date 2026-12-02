@@ -34,6 +34,19 @@ internal object Messages {
         return if (state.complete) "$summary. Ready to open." else "$summary."
     }
 
+    /** What is wrong with an entered card, or null if nothing is. */
+    fun entryProblem(status: LineStatus): String? = when (status) {
+        is LineStatus.Accepted -> null
+        is LineStatus.Invalid -> "Not a valid card code."
+        LineStatus.Duplicate -> "This card was already added."
+        LineStatus.FromAnotherKit -> "This card belongs to a different kit."
+        LineStatus.Conflicting -> "Another code was added for the same card. One of them is wrong."
+    }
+
+    /** What is wrong with the code being typed. */
+    fun codeProblem(reason: InvalidShareCodeException.Reason): String =
+        invalidCode(reason).replaceFirstChar { it.uppercase() } + "."
+
     fun line(result: LineResult): String {
         val what = when (val status = result.status) {
             is LineStatus.Accepted -> "accepted"
