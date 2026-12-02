@@ -49,6 +49,7 @@ import org.yuani.kinring.kit.KitText
 import org.yuani.kinring.kit.KitTextExport
 import org.yuani.kinring.kit.KitVault
 import org.yuani.kinring.platform.FileAccess
+import org.yuani.kinring.platform.VoicePlayer
 
 /** Whether gathering ends by opening the kit or by practising. */
 enum class GatherMode { OPEN, DRILL }
@@ -70,6 +71,7 @@ fun GatherScreen(
     kitFile: ByteArray?,
     kitName: String,
     files: FileAccess?,
+    player: VoicePlayer?,
     onKitFile: (ByteArray, String) -> Unit,
     wide: Boolean,
 ) {
@@ -222,6 +224,7 @@ fun GatherScreen(
                     KitContents(
                         content = content,
                         files = files,
+                        player = player,
                         onClose = {
                             codes = ""
                             input = ""
@@ -243,6 +246,7 @@ fun GatherScreen(
                 content = reading,
                 openedWith = Messages.openedWith(gathered.shares),
                 files = files,
+                player = player,
                 onClose = {
                     codes = ""
                     input = ""
@@ -400,7 +404,13 @@ private fun pickKit(vault: KitVault, files: FileAccess, onKitFile: (ByteArray, S
  * letters in the other, each scrolling on its own.
  */
 @Composable
-private fun ReadingView(content: KitContent, openedWith: String, files: FileAccess?, onClose: () -> Unit) {
+private fun ReadingView(
+    content: KitContent,
+    openedWith: String,
+    files: FileAccess?,
+    player: VoicePlayer?,
+    onClose: () -> Unit,
+) {
     val owner = content.ownerName.ifBlank { "Someone who loves you" }
     val (letters, practical) = content.entries.partition { it.category == KitCategory.LETTER }
     Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -423,10 +433,17 @@ private fun ReadingView(content: KitContent, openedWith: String, files: FileAcce
                     for (entry in practical) PracticalEntry(entry)
                 }
             }
-            if (letters.isNotEmpty()) {
+            val voice = content.voice
+            if (letters.isNotEmpty() || voice != null) {
                 Column(modifier = Modifier.weight(1f).paneScroll(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(if (letters.size == 1) "A letter" else "Letters", style = MaterialTheme.typography.titleMedium)
-                    for (entry in letters) LetterEntry(entry)
+                    if (voice != null) {
+                        Text("In $owner's voice", style = MaterialTheme.typography.titleMedium)
+                        VoicePlayback(voice, player)
+                    }
+                    if (letters.isNotEmpty()) {
+                        Text(if (letters.size == 1) "A letter" else "Letters", style = MaterialTheme.typography.titleMedium)
+                        for (entry in letters) LetterEntry(entry)
+                    }
                 }
             }
         }
@@ -465,7 +482,7 @@ private fun KitActions(content: KitContent, files: FileAccess?, onClose: () -> U
  * then a way to keep a copy and a way to put it away.
  */
 @Composable
-private fun KitContents(content: KitContent, files: FileAccess?, onClose: () -> Unit) {
+private fun KitContents(content: KitContent, files: FileAccess?, player: VoicePlayer?, onClose: () -> Unit) {
     val owner = content.ownerName.ifBlank { "Someone who loves you" }
     val (letters, practical) = content.entries.partition { it.category == KitCategory.LETTER }
 
@@ -477,6 +494,7 @@ private fun KitContents(content: KitContent, files: FileAccess?, onClose: () -> 
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         for (entry in practical) PracticalEntry(entry)
+        content.voice?.let { VoicePlayback(it, player) }
         for (entry in letters) LetterEntry(entry)
         KitActions(content, files, onClose)
     }

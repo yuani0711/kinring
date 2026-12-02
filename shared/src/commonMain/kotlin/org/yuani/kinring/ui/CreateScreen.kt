@@ -49,9 +49,12 @@ import org.yuani.kinring.kit.KitEntry
 import org.yuani.kinring.kit.KitText
 import org.yuani.kinring.kit.KitVault
 import org.yuani.kinring.platform.FileAccess
+import org.yuani.kinring.platform.VoicePlayer
+import org.yuani.kinring.platform.VoiceRecorder
 import org.yuani.kinring.print.PrintSheet
 import org.yuani.kinring.qr.ShareQr
 import org.yuani.kinring.ui.theme.KinringColors
+import org.yuani.kinring.voice.VoiceNote
 
 private const val MAX_CARDS = 10
 
@@ -68,6 +71,10 @@ fun CreateScreen(
     kit: CreatedKit?,
     kitOwner: String,
     files: FileAccess?,
+    recorder: VoiceRecorder?,
+    player: VoicePlayer?,
+    draftVoice: VoiceNote?,
+    onDraftVoice: (VoiceNote?) -> Unit,
     onCreated: (CreatedKit, String) -> Unit,
     wide: Boolean,
 ) {
@@ -106,6 +113,7 @@ fun CreateScreen(
                 minLines = 4,
                 modifier = Modifier.fillMaxWidth(),
             )
+            VoiceRecorderPanel(recorder, player, draftVoice, onDraftVoice)
 
             Spacer(Modifier.height(8.dp))
             StepHeading(2, "Choose who holds a card")
@@ -148,7 +156,7 @@ fun CreateScreen(
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                 onClick = {
                     val entries = buildEntries(unlock, email, letter)
-                    if (entries.isEmpty()) {
+                    if (entries.isEmpty() && draftVoice == null) {
                         error = "Write at least one thing for your family first."
                         return@Button
                     }
@@ -156,7 +164,7 @@ fun CreateScreen(
                     busy = true
                     scope.launch {
                         try {
-                            val content = KitContent(owner.trim(), nowEpochSeconds(), entries)
+                            val content = KitContent(owner.trim(), nowEpochSeconds(), entries, draftVoice)
                             val made = vault.create(content, threshold, cardCount, sealed)
                             justMade = made
                             onCreated(made, owner.trim())

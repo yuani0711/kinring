@@ -10,11 +10,16 @@ import org.yuani.kinring.sharing.SecureRandomSource
  * @property random the platform's secure random generator.
  * @property files saving and opening files; null where that is not wired
  *   up yet, in which case the app hides those buttons.
+ * @property recorder the microphone, for a voice message; null where
+ *   recording is not wired up yet.
+ * @property player the speaker, for playing a voice message back.
  */
 class PlatformServices(
     val cipher: AuthenticatedCipher,
     val random: SecureRandomSource,
     val files: FileAccess? = null,
+    val recorder: VoiceRecorder? = null,
+    val player: VoicePlayer? = null,
 )
 
 /**

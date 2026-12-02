@@ -1,6 +1,7 @@
 package org.yuani.kinring.kit
 
 import org.yuani.kinring.kit.KitException.Reason
+import org.yuani.kinring.voice.VoiceNote
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -81,7 +82,33 @@ class KitContentCodecTest {
     @Test
     fun aNewerContentVersionIsReported() {
         val bytes = KitContentCodec.encode(content)
-        bytes[0] = 2
+        bytes[0] = 3
         assertEquals(Reason.UNSUPPORTED_VERSION, reasonFor(bytes))
+    }
+
+    @Test
+    fun versionOneContentWithoutAVoiceBlockIsStillRead() {
+        val current = KitContentCodec.encode(content)
+        // Version 1 is the same layout without the trailing voice flag.
+        val versionOne = current.copyOf(current.size - 1)
+        versionOne[0] = 1
+        assertEquals(content, KitContentCodec.decode(versionOne))
+    }
+
+    @Test
+    fun aVoiceBlockSurvivesTheRoundTrip() {
+        val voice = VoiceNote.of(ShortArray(301) { (it * 97).toShort() })
+        val withVoice = content.copy(voice = voice)
+        assertEquals(withVoice, KitContentCodec.decode(KitContentCodec.encode(withVoice)))
+    }
+
+    @Test
+    fun aDamagedVoiceBlockIsRejected() {
+        val voice = VoiceNote.of(ShortArray(300))
+        val bytes = KitContentCodec.encode(content.copy(voice = voice))
+        assertEquals(Reason.CORRUPT_CONTENT, reasonFor(bytes.copyOf(bytes.size - 1)))
+        val badFlag = KitContentCodec.encode(content)
+        badFlag[badFlag.size - 1] = 2
+        assertEquals(Reason.CORRUPT_CONTENT, reasonFor(badFlag))
     }
 }

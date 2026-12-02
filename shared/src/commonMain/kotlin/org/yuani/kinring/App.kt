@@ -44,6 +44,7 @@ import org.yuani.kinring.ui.Tab
 import org.yuani.kinring.ui.TabBar
 import org.yuani.kinring.ui.UnsupportedPlatform
 import org.yuani.kinring.ui.theme.KinringTheme
+import org.yuani.kinring.voice.VoiceNote
 
 /** Windows at least this wide get two columns instead of one. */
 private val TWO_COLUMNS = 880.dp
@@ -115,6 +116,9 @@ private class KitState {
     var kitFile by mutableStateOf<ByteArray?>(null)
     var kitName by mutableStateOf("")
 
+    /** A voice message recorded for the next kit, kept while switching tabs. */
+    var draftVoice by mutableStateOf<VoiceNote?>(null)
+
     /**
      * Bumped whenever a different kit is in hand, so codes typed for the
      * old kit are not kept for the new one.
@@ -140,6 +144,10 @@ private fun Screens(tab: Tab, services: PlatformServices, state: KitState, wide:
                     kit = state.kit,
                     kitOwner = state.kitOwner,
                     files = services.files,
+                    recorder = services.recorder,
+                    player = services.player,
+                    draftVoice = state.draftVoice,
+                    onDraftVoice = { state.draftVoice = it },
                     onCreated = { made, owner ->
                         state.kit = made
                         state.kitOwner = owner
@@ -155,6 +163,7 @@ private fun Screens(tab: Tab, services: PlatformServices, state: KitState, wide:
                     kitFile = state.kitFile,
                     kitName = state.kitName,
                     files = services.files,
+                    player = services.player,
                     onKitFile = { bytes, name ->
                         state.kitFile = bytes
                         state.kitName = name

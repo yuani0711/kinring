@@ -11,6 +11,8 @@ import org.yuani.kinring.sharing.KeyShare
 
 /** Plain-language text for everything the core can report. */
 internal object Messages {
+    const val NO_MICROPHONE = "No microphone could be opened. Check that one is connected and that Kinring may use it."
+
     fun shareTitle(share: KeyShare): String =
         if (share.isSealed) "Sealed card" else "Card ${share.index} of ${share.shareCount}"
 
