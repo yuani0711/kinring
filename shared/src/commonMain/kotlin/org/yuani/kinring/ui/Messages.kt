@@ -34,6 +34,13 @@ internal object Messages {
         return if (state.complete) "$summary. Ready to open." else "$summary."
     }
 
+    /** Which cards opened a kit, for the line under its title. */
+    fun openedWith(shares: List<KeyShare>): String {
+        val family = shares.count { !it.isSealed }
+        val cards = if (family == 1) "1 card" else "$family cards"
+        return if (shares.any { it.isSealed }) "Opened with $cards and the sealed card." else "Opened with $cards."
+    }
+
     /** What is wrong with an entered card, or null if nothing is. */
     fun entryProblem(status: LineStatus): String? = when (status) {
         is LineStatus.Accepted -> null

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -232,7 +233,24 @@ fun GatherScreen(
         }
     }
 
-    if (wide) {
+    val reading = opened
+    if (wide && reading != null) {
+        // Once a kit is open, gathering is over: the whole width goes to
+        // reading what was left, practical things on one side and letters
+        // on the other.
+        InkIn(reading) {
+            ReadingView(
+                content = reading,
+                openedWith = Messages.openedWith(gathered.shares),
+                files = files,
+                onClose = {
+                    codes = ""
+                    input = ""
+                    reset()
+                },
+            )
+        }
+    } else if (wide) {
         Row(modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(48.dp)) {
             Column(modifier = Modifier.weight(1f).paneScroll(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 intro()
@@ -377,6 +395,72 @@ private fun pickKit(vault: KitVault, files: FileAccess, onKitFile: (ByteArray, S
 }
 
 /**
+ * An opened kit on a wide window: who left it and when across the top,
+ * with the actions, then what the family will need in one column and the
+ * letters in the other, each scrolling on its own.
+ */
+@Composable
+private fun ReadingView(content: KitContent, openedWith: String, files: FileAccess?, onClose: () -> Unit) {
+    val owner = content.ownerName.ifBlank { "Someone who loves you" }
+    val (letters, practical) = content.entries.partition { it.category == KitCategory.LETTER }
+    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            RingMark(side = 48.dp)
+            Column(modifier = Modifier.weight(1f)) {
+                Text("$owner left this for you", style = MaterialTheme.typography.headlineSmall)
+                Text(
+                    "Updated ${KitTextExport.isoDate(content.updatedAtEpochSeconds)}. $openedWith",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            KitActions(content, files, onClose)
+        }
+        Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(48.dp)) {
+            if (practical.isNotEmpty()) {
+                Column(modifier = Modifier.weight(1f).paneScroll(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("What you will need", style = MaterialTheme.typography.titleMedium)
+                    for (entry in practical) PracticalEntry(entry)
+                }
+            }
+            if (letters.isNotEmpty()) {
+                Column(modifier = Modifier.weight(1f).paneScroll(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(if (letters.size == 1) "A letter" else "Letters", style = MaterialTheme.typography.titleMedium)
+                    for (entry in letters) LetterEntry(entry)
+                }
+            }
+        }
+    }
+}
+
+/** Keeping a copy and putting the kit away. */
+@Composable
+private fun KitActions(content: KitContent, files: FileAccess?, onClose: () -> Unit) {
+    var saved by remember { mutableStateOf<String?>(null) }
+    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (files != null) {
+                OutlinedButton(
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    onClick = {
+                        val text = KitTextExport.format(content)
+                        files.save("${fileStem(content.ownerName)}.txt", text.encodeToByteArray())?.let {
+                            saved = "Saved as $it. Keep it somewhere private."
+                        }
+                    },
+                ) { Text("Save as text", style = MaterialTheme.typography.labelLarge) }
+            }
+            Button(modifier = Modifier.heightIn(min = 48.dp), onClick = onClose) {
+                Text("Close the kit", style = MaterialTheme.typography.labelLarge)
+            }
+        }
+        saved?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/**
  * The opened kit: practical entries first, letters last and given room,
  * then a way to keep a copy and a way to put it away.
  */
@@ -384,7 +468,6 @@ private fun pickKit(vault: KitVault, files: FileAccess, onKitFile: (ByteArray, S
 private fun KitContents(content: KitContent, files: FileAccess?, onClose: () -> Unit) {
     val owner = content.ownerName.ifBlank { "Someone who loves you" }
     val (letters, practical) = content.entries.partition { it.category == KitCategory.LETTER }
-    var saved by remember { mutableStateOf<String?>(null) }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("$owner left this for you", style = MaterialTheme.typography.headlineSmall)
@@ -395,47 +478,36 @@ private fun KitContents(content: KitContent, files: FileAccess?, onClose: () -> 
         )
         for (entry in practical) PracticalEntry(entry)
         for (entry in letters) LetterEntry(entry)
-
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 8.dp)) {
-            if (files != null) {
-                Button(
-                    modifier = Modifier.heightIn(min = 52.dp),
-                    onClick = {
-                        val text = KitTextExport.format(content)
-                        files.save("${fileStem(content.ownerName)}.txt", text.encodeToByteArray())?.let {
-                            saved = "Saved as $it. Anyone who finds that file can read it, so keep it somewhere private."
-                        }
-                    },
-                ) { Text("Save as text", style = MaterialTheme.typography.labelLarge) }
-            }
-            OutlinedButton(modifier = Modifier.heightIn(min = 52.dp), onClick = onClose) {
-                Text("Close the kit", style = MaterialTheme.typography.labelLarge)
-            }
-        }
-        saved?.let {
-            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        KitActions(content, files, onClose)
     }
 }
 
+/**
+ * One practical entry, compact: what it is in small type, the value large
+ * enough to read off the screen while typing it into a phone, and a way
+ * to copy it.
+ */
 @Composable
 private fun PracticalEntry(entry: KitEntry) {
-    Column(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
             .border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.medium)
             .background(MaterialTheme.colorScheme.surface)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+            .padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(
-            Messages.category(entry.category),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(entry.title, style = MaterialTheme.typography.titleMedium)
-        Text(entry.body, style = MaterialTheme.typography.bodyLarge)
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                "${entry.title} \u00b7 ${Messages.category(entry.category)}",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            SelectionContainer { Text(entry.body, style = MaterialTheme.typography.titleMedium) }
+        }
+        CopyButton(entry.body)
     }
 }
 
