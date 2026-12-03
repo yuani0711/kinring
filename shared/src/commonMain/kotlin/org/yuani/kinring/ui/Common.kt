@@ -51,8 +51,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
 import org.yuani.kinring.ui.theme.KinringColors
 
@@ -298,10 +296,20 @@ fun InfoButton(expanded: Boolean, label: String, onToggle: () -> Unit) {
             .semantics { contentDescription = if (expanded) "Hide: $label" else "Explain: $label" },
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            "i",
-            style = MaterialTheme.typography.titleSmall.copy(fontStyle = FontStyle.Italic, fontFamily = FontFamily.Serif),
-            color = if (expanded) KinringColors.Paper else KinringColors.Moss,
-        )
+        // Drawn rather than typed: a glyph sits on its font's baseline and
+        // side bearings, so a letter "i" never lands in the optical centre.
+        val ink = if (expanded) KinringColors.Paper else KinringColors.Moss
+        Canvas(Modifier.size(14.dp)) {
+            val w = size.width
+            val stroke = w * 0.16f
+            drawCircle(ink, radius = stroke * 0.68f, center = Offset(w / 2, w * 0.16f))
+            drawLine(
+                ink,
+                start = Offset(w / 2, w * 0.44f),
+                end = Offset(w / 2, w * 0.92f),
+                strokeWidth = stroke,
+                cap = StrokeCap.Round,
+            )
+        }
     }
 }

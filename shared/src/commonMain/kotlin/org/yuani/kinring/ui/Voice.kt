@@ -7,8 +7,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -16,7 +18,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -40,10 +44,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.cos
-import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.time.TimeSource
 import kotlinx.coroutines.delay
@@ -60,6 +61,9 @@ private const val LIVE_BARS = 48
 
 /** Below this level throughout, a recording is silence. */
 private const val SILENCE = 64
+
+/** How long a deleted message can be brought back. */
+private const val UNDO_MILLIS = 8_000L
 
 /** Recordings shorter than this are treated as a slip of the finger. */
 private const val SHORTEST_SECONDS = 0.5
@@ -85,6 +89,14 @@ fun VoiceRecorderPanel(
     var elapsed by remember { mutableStateOf(0.0) }
     var levels by remember { mutableStateOf(emptyList<Float>()) }
     var problem by remember { mutableStateOf<String?>(null) }
+    // A deleted message can be brought back for a few seconds.
+    var deleted by remember { mutableStateOf<VoiceNote?>(null) }
+    LaunchedEffect(deleted) {
+        if (deleted != null) {
+            delay(UNDO_MILLIS)
+            deleted = null
+        }
+    }
 
     fun begin() {
         problem = null
@@ -132,12 +144,23 @@ fun VoiceRecorderPanel(
                     style = MaterialTheme.typography.titleSmall,
                 )
             }
-            voice != null -> VoicePlayback(
-                voice = voice,
-                player = player,
-                onRedo = if (recorder != null) ({ begin() }) else null,
-                onRemove = { onVoice(null) },
-            )
+            voice != null -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                VoicePlayback(voice = voice, player = player)
+                // Spelled out rather than icons: a circular arrow reads as
+                // "play again" as easily as "record again". Recording again
+                // keeps this message until the new one is finished.
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (recorder != null) {
+                        SmallAction("Record again", onClick = { begin() }) {
+                            Box(Modifier.size(10.dp).clip(CircleShape).background(KinringColors.Alarm))
+                        }
+                    }
+                    SmallAction("Delete", onClick = {
+                        deleted = voice
+                        onVoice(null)
+                    }) { BinGlyph() }
+                }
+            }
             recorder != null -> Tile(onClick = { begin() }) {
                 RoundButton(KinringColors.Alarm.copy(alpha = 0.12f), "Record a voice message", onClick = { begin() }) {
                     Box(Modifier.size(16.dp).clip(CircleShape).background(KinringColors.Alarm))
@@ -157,23 +180,42 @@ fun VoiceRecorderPanel(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        val undo = deleted
+        if (undo != null && voice == null && !recording) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Voice message deleted.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = {
+                    onVoice(undo)
+                    deleted = null
+                }) { Text("Undo", style = MaterialTheme.typography.labelLarge) }
+            }
+        }
         problem?.let { ErrorText(it) }
+    }
+}
+
+/** A small outlined button with a glyph before its label. */
+@Composable
+private fun SmallAction(label: String, onClick: () -> Unit, glyph: @Composable () -> Unit) {
+    OutlinedButton(onClick = onClick, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)) {
+        glyph()
+        Spacer(Modifier.width(8.dp))
+        Text(label, style = MaterialTheme.typography.labelLarge)
     }
 }
 
 /**
  * A voice message to play: a round play button, the waveform filling with
- * brass as it plays and the time; while preparing a kit, also record again
- * and remove. A plain panel like the text fields, so the brass of the
- * waveform is the only colour.
+ * brass as it plays, and the time. A plain panel like the text fields, so
+ * the brass of the waveform is the only colour.
  */
 @Composable
-fun VoicePlayback(
-    voice: VoiceNote,
-    player: VoicePlayer?,
-    onRedo: (() -> Unit)? = null,
-    onRemove: (() -> Unit)? = null,
-) {
+fun VoicePlayback(voice: VoiceNote, player: VoicePlayer?) {
     val peaks = remember(voice) { voice.peaks(BARS) }
     var playing by remember(voice) { mutableStateOf(false) }
     var progress by remember(voice) { mutableStateOf(0f) }
@@ -226,8 +268,6 @@ fun VoicePlayback(
             style = MaterialTheme.typography.titleSmall,
             modifier = Modifier.width(44.dp),
         )
-        if (onRedo != null) IconSpot("Record again", onRedo) { RedoGlyph() }
-        if (onRemove != null) IconSpot("Remove the voice message", onRemove) { BinGlyph() }
     }
 }
 
@@ -284,19 +324,6 @@ private fun RoundButton(colour: Color, label: String, onClick: () -> Unit, glyph
     ) { glyph() }
 }
 
-/** A small round target for an icon, 40 dp, labelled for screen readers. */
-@Composable
-private fun IconSpot(label: String, onClick: () -> Unit, glyph: @Composable () -> Unit) {
-    Box(
-        modifier = Modifier
-            .size(40.dp)
-            .clip(CircleShape)
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
-    ) { glyph() }
-}
-
 @Composable
 private fun PlayGlyph() {
     Canvas(modifier = Modifier.size(16.dp)) {
@@ -336,49 +363,6 @@ private fun BinGlyph() {
         drawPath(body, ink, style = Stroke(width = line, cap = StrokeCap.Round, join = StrokeJoin.Round))
         drawLine(ink, Offset(w * 0.42f, h * 0.42f), Offset(w * 0.44f, h * 0.82f), line, StrokeCap.Round)
         drawLine(ink, Offset(w * 0.58f, h * 0.42f), Offset(w * 0.56f, h * 0.82f), line, StrokeCap.Round)
-    }
-}
-
-/**
- * A circular arrow, for recording again: a thin, nearly closed circle with
- * a small solid arrowhead at its upper right, the shape people know from
- * "reload".
- */
-@Composable
-private fun RedoGlyph() {
-    Canvas(modifier = Modifier.size(22.dp)) {
-        val ink = KinringColors.InkSoft
-        val width = size.width * 0.065f
-        val radius = size.width * (0.5f - 0.1f) - width / 2
-        val startAngle = 343f
-        val sweepAngle = 329f
-        drawArc(
-            color = ink,
-            startAngle = startAngle,
-            sweepAngle = sweepAngle,
-            useCenter = false,
-            topLeft = Offset(center.x - radius, center.y - radius),
-            size = Size(radius * 2, radius * 2),
-            style = Stroke(width = width, cap = StrokeCap.Round),
-        )
-        // A small solid triangle where the circle ends, pointing along it.
-        val end = (startAngle + sweepAngle) * PI / 180
-        val along = Offset(-sin(end).toFloat(), cos(end).toFloat())
-        val outward = Offset(cos(end).toFloat(), sin(end).toFloat())
-        val at = Offset(center.x + radius * outward.x, center.y + radius * outward.y)
-        val head = Path().apply {
-            moveTo(
-                at.x + outward.x * width * 1.55f - along.x * width * 0.2f,
-                at.y + outward.y * width * 1.55f - along.y * width * 0.2f,
-            )
-            lineTo(at.x + along.x * width * 2.3f, at.y + along.y * width * 2.3f)
-            lineTo(
-                at.x - outward.x * width * 1.55f - along.x * width * 0.2f,
-                at.y - outward.y * width * 1.55f - along.y * width * 0.2f,
-            )
-            close()
-        }
-        drawPath(head, ink)
     }
 }
 

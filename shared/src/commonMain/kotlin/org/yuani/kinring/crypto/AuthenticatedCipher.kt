@@ -1,5 +1,4 @@
 package org.yuani.kinring.crypto
-
 interface AuthenticatedCipher {
     /**
      * Encrypts [plaintext] and authenticates it together with

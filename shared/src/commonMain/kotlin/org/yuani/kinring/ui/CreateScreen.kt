@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -363,40 +362,51 @@ private fun KeepTheKit(kit: CreatedKit, owner: String, files: FileAccess?) {
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
+        // A 2×2 grid of equal buttons: the kit itself on the first row
+        // (as a file, or as text), what goes to the family on the second.
+        val kitText = remember(kit) { KitText.encode(kit.kitFile) }
+        val cell = Modifier.fillMaxWidth()
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (files != null) {
-                Button(
-                    contentPadding = compact,
-                    onClick = {
-                        files.save("${fileStem(owner)}.kinring", kit.kitFile)?.let { saved = "Kit saved as $it." }
-                    },
-                ) { Text("Save the kit file", style = MaterialTheme.typography.labelLarge) }
-                OutlinedButton(
-                    contentPadding = compact,
-                    onClick = {
-                        val sheet = PrintSheet.html(kit.shares, owner).encodeToByteArray()
-                        files.save("${fileStem(owner)} cards.html", sheet)?.let {
-                            saved = "Cards saved as $it. Open it in a browser and print."
-                        }
-                    },
-                ) { Text("Print the cards", style = MaterialTheme.typography.labelLarge) }
-                OutlinedButton(
-                    contentPadding = compact,
-                    onClick = {
-                        val kitName = "${fileStem(owner)}.kinring"
-                        val guide = FamilyGuide.html(kit.shares, owner, kitName).encodeToByteArray()
-                        files.save("How to open ${fileStem(owner)}.html", guide)?.let {
-                            saved = "Guide saved as $it. Print it, or keep it beside the kit file."
-                        }
-                    },
-                ) { Text("Save a family guide", style = MaterialTheme.typography.labelLarge) }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(
+                        modifier = Modifier.weight(1f),
+                        contentPadding = compact,
+                        onClick = {
+                            files.save("${fileStem(owner)}.kinring", kit.kitFile)?.let { saved = "Kit saved as $it." }
+                        },
+                    ) { Text("Save kit file", style = MaterialTheme.typography.labelLarge) }
+                    // Text works on every platform and carries the kit to
+                    // another device by any messenger.
+                    Box(Modifier.weight(1f)) { CopyButton(kitText, label = "Copy as text", modifier = cell) }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedButton(
+                        modifier = Modifier.weight(1f),
+                        contentPadding = compact,
+                        onClick = {
+                            val sheet = PrintSheet.html(kit.shares, owner).encodeToByteArray()
+                            files.save("${fileStem(owner)} cards.html", sheet)?.let {
+                                saved = "Cards saved as $it. Open it in a browser and print."
+                            }
+                        },
+                    ) { Text("Print cards", style = MaterialTheme.typography.labelLarge) }
+                    OutlinedButton(
+                        modifier = Modifier.weight(1f),
+                        contentPadding = compact,
+                        onClick = {
+                            val kitName = "${fileStem(owner)}.kinring"
+                            val guide = FamilyGuide.html(kit.shares, owner, kitName).encodeToByteArray()
+                            files.save("How to open ${fileStem(owner)}.html", guide)?.let {
+                                saved = "Guide saved as $it. Print it, or keep it beside the kit file."
+                            }
+                        },
+                    ) { Text("Family guide", style = MaterialTheme.typography.labelLarge) }
+                }
+            } else {
+                // Without file dialogs, text is the only way to keep the kit.
+                CopyButton(kitText, label = "Copy as text", modifier = cell)
             }
-            // Text works on every platform, including those without file
-            // dialogs, and carries the kit to another device by any messenger.
-            CopyButton(remember(kit) { KitText.encode(kit.kitFile) }, label = "Copy as text")
         }
         saved?.let {
             Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

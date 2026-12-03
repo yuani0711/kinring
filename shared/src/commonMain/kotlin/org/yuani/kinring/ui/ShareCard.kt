@@ -112,7 +112,7 @@ private val FaceShape = RoundedCornerShape(topStart = 10.dp, bottomStart = 10.dp
  */
 @Suppress("DEPRECATION")
 @Composable
-fun CopyButton(text: String, label: String = "Copy") {
+fun CopyButton(text: String, label: String = "Copy", modifier: Modifier = Modifier) {
     val clipboard = LocalClipboardManager.current
     var copied by remember(text) { mutableStateOf(false) }
     LaunchedEffect(copied) {
@@ -126,6 +126,7 @@ fun CopyButton(text: String, label: String = "Copy") {
         label = "copied",
     )
     OutlinedButton(
+        modifier = modifier,
         onClick = {
             clipboard.setText(AnnotatedString(text))
             copied = true
