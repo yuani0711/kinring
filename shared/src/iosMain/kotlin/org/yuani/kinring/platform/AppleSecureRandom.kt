@@ -17,7 +17,7 @@ internal class AppleSecureRandom : SecureRandomSource {
         val bytes = ByteArray(size)
         if (size == 0) return bytes
         val status = bytes.usePinned { SecRandomCopyBytes(kSecRandomDefault, size.convert(), it.addressOf(0)) }
-        check(status.toInt() == errSecSuccess.toInt()) { "SecRandomCopyBytes failed with status $status." }
+        check(status == errSecSuccess) { "SecRandomCopyBytes failed with status $status." }
         return bytes
     }
 }

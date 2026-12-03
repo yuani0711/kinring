@@ -52,7 +52,7 @@ internal class CommonCryptoAes : AesBlockCipher {
                     }
                 }
             }
-            check(status.toInt() == kCCSuccess.toInt()) { "CommonCrypto AES failed with status $status." }
+            check(status == kCCSuccess) { "CommonCrypto AES failed with status $status." }
             return output
         }
 
