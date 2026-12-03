@@ -21,7 +21,7 @@ class FamilyGuideTest {
     @Test
     fun thereIsALineToFillInForEachCardHolder() {
         val html = FamilyGuide.html(shares(sealed = false))
-        assertEquals(5, Regex("class=\"line\"").findAll(html).count())
+        assertEquals(10, Regex("class=\"line\"").findAll(html).count())
     }
 
     @Test
@@ -29,7 +29,7 @@ class FamilyGuideTest {
         val html = FamilyGuide.html(shares(sealed = true), "Mei")
         assertTrue("The sealed card" in html)
         assertTrue("Where the sealed card is kept" in html)
-        assertEquals(6, Regex("class=\"line\"").findAll(html).count())
+        assertEquals(12, Regex("class=\"line\"").findAll(html).count())
     }
 
     @Test
@@ -39,5 +39,12 @@ class FamilyGuideTest {
         assertTrue("&lt;Mei&gt;" in html)
         assertFalse("<script" in html)
         assertFalse("src=" in html)
+    }
+
+    @Test
+    fun theAppIsLinkedAndItsAddressShownInFull() {
+        val html = FamilyGuide.html(shares(sealed = false))
+        val url = FamilyGuide.PROJECT_URL
+        assertTrue("<a href=\"$url\">$url</a>" in html)
     }
 }
