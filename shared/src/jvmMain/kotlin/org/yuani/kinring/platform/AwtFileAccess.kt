@@ -12,7 +12,7 @@ import java.io.File
  * event thread, so the modal dialog can be shown straight from a click.
  */
 internal class AwtFileAccess : FileAccess {
-    override fun save(suggestedName: String, bytes: ByteArray): String? {
+    override suspend fun save(suggestedName: String, bytes: ByteArray): String? {
         val dialog = FileDialog(null as Frame?, "Save", FileDialog.SAVE)
         dialog.file = suggestedName
         dialog.isVisible = true
@@ -22,7 +22,7 @@ internal class AwtFileAccess : FileAccess {
         return name
     }
 
-    override fun open(maxBytes: Int): PickedFile? {
+    override suspend fun open(maxBytes: Int): PickedFile? {
         val dialog = FileDialog(null as Frame?, "Open", FileDialog.LOAD)
         dialog.isVisible = true
         val directory = dialog.directory ?: return null

@@ -4,7 +4,9 @@ package org.yuani.kinring.platform
  * Saving and opening files, which every platform does differently.
  *
  * The shared code decides what goes into a file; the platform only shows
- * its own save or open dialog and moves the bytes.
+ * its own save or open dialog and moves the bytes. Both calls suspend:
+ * on the desktop the dialog is modal, but on Android the system picker
+ * answers later, as an activity result.
  */
 interface FileAccess {
     /**
@@ -12,7 +14,7 @@ interface FileAccess {
      *
      * @return the name the file was saved under, or null if they cancelled.
      */
-    fun save(suggestedName: String, bytes: ByteArray): String?
+    suspend fun save(suggestedName: String, bytes: ByteArray): String?
 
     /**
      * Asks the person to pick a file, reading it only if it is at most
@@ -20,7 +22,7 @@ interface FileAccess {
      *
      * @return the chosen file, or null if they cancelled.
      */
-    fun open(maxBytes: Int): PickedFile?
+    suspend fun open(maxBytes: Int): PickedFile?
 }
 
 /**

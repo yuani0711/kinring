@@ -398,6 +398,7 @@ private fun ChooseKit(
 ) {
     var error by remember { mutableStateOf<String?>(null) }
     var pasted by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(
             "Choose the kit",
@@ -411,7 +412,7 @@ private fun ChooseKit(
         if (files != null) {
             Button(
                 modifier = Modifier.heightIn(min = 52.dp),
-                onClick = { error = pickKit(vault, files, onKitFile) },
+                onClick = scope.launchOnClick { error = pickKit(vault, files, onKitFile) },
             ) { Text("Open a kit file", style = MaterialTheme.typography.labelLarge) }
         }
         OutlinedTextField(
@@ -457,7 +458,7 @@ private fun ChooseKit(
  * @return a message to show if the file was not a usable kit; null if a
  *   kit was opened or the person cancelled.
  */
-private fun pickKit(vault: KitVault, files: FileAccess, onKitFile: (ByteArray, String) -> Unit): String? {
+private suspend fun pickKit(vault: KitVault, files: FileAccess, onKitFile: (ByteArray, String) -> Unit): String? {
     val picked = files.open(KitVault.MAX_KIT_BYTES) ?: return null
     if (picked.tooLarge) return Messages.openFailure(KitException.Reason.TOO_LARGE)
     return try {
@@ -531,6 +532,7 @@ private fun ReadingView(
 private fun KitActions(content: KitContent, openedWith: String, files: FileAccess?, onClose: () -> Unit) {
     var saved by remember { mutableStateOf<String?>(null) }
     val stem = fileStem(content.ownerName)
+    val scope = rememberCoroutineScope()
     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
@@ -539,7 +541,7 @@ private fun KitActions(content: KitContent, openedWith: String, files: FileAcces
             if (files != null && Keepsake.hasAny(content)) {
                 OutlinedButton(
                     modifier = Modifier.heightIn(min = 48.dp),
-                    onClick = {
+                    onClick = scope.launchOnClick {
                         val page = Keepsake.html(content, openedWith).encodeToByteArray()
                         files.save("From $stem.html", page)?.let {
                             saved = "Saved as $it. It opens in any web browser, and it is yours to keep and share."
@@ -550,7 +552,7 @@ private fun KitActions(content: KitContent, openedWith: String, files: FileAcces
             if (files != null) {
                 OutlinedButton(
                     modifier = Modifier.heightIn(min = 48.dp),
-                    onClick = {
+                    onClick = scope.launchOnClick {
                         val text = KitTextExport.format(content, openedWith)
                         files.save("$stem.txt", text.encodeToByteArray())?.let {
                             saved = "Saved as $it. It holds what opens the accounts, unlocked: keep it on your own " +

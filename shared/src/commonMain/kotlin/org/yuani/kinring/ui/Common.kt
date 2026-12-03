@@ -52,6 +52,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import org.yuani.kinring.ui.theme.KinringColors
 
 /**
@@ -318,3 +320,9 @@ fun InfoButton(expanded: Boolean, label: String, onToggle: () -> Unit) {
         }
     }
 }
+
+/**
+ * A click handler that runs [block] in this scope, for actions that wait
+ * on the person, such as a file dialog, which on Android answers later.
+ */
+fun CoroutineScope.launchOnClick(block: suspend CoroutineScope.() -> Unit): () -> Unit = { launch(block = block) }

@@ -36,6 +36,7 @@ import org.yuani.kinring.kit.CreatedKit
 import org.yuani.kinring.kit.KitVault
 import org.yuani.kinring.platform.PlatformServices
 import org.yuani.kinring.platform.platformServices
+import org.yuani.kinring.platform.rememberFileAccess
 import org.yuani.kinring.ui.CreateScreen
 import org.yuani.kinring.ui.GatherMode
 import org.yuani.kinring.ui.GatherScreen
@@ -133,6 +134,7 @@ private class KitState {
 @Composable
 private fun Screens(tab: Tab, services: PlatformServices, state: KitState, wide: Boolean) {
     val vault = remember(services) { KitVault(services.cipher, services.random) }
+    val files = rememberFileAccess(services)
     val saved = rememberSaveableStateHolder()
 
     AnimatedContent(targetState = tab, transitionSpec = { slideBetweenTabs() }, label = "tabs") { shown ->
@@ -143,7 +145,7 @@ private fun Screens(tab: Tab, services: PlatformServices, state: KitState, wide:
                     vault = vault,
                     kit = state.kit,
                     kitOwner = state.kitOwner,
-                    files = services.files,
+                    files = files,
                     recorder = services.recorder,
                     player = services.player,
                     draftVoice = state.draftVoice,
@@ -162,7 +164,7 @@ private fun Screens(tab: Tab, services: PlatformServices, state: KitState, wide:
                     vault = vault,
                     kitFile = state.kitFile,
                     kitName = state.kitName,
-                    files = services.files,
+                    files = files,
                     player = services.player,
                     onKitFile = { bytes, name ->
                         state.kitFile = bytes

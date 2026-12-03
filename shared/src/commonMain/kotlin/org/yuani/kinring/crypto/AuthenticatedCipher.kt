@@ -1,4 +1,20 @@
 package org.yuani.kinring.crypto
+
+/**
+ * Authenticated encryption with associated data, provided by the platform.
+ *
+ * Every implementation must be AES-256-GCM with a 96-bit nonce and a
+ * 128-bit tag appended to the ciphertext, so that a kit sealed on one
+ * platform opens on any other.
+ *
+ * Kinring never implements AES itself. Each platform passes in a thin
+ * wrapper around the operating system's own AES-GCM, or, where the system
+ * offers AES to Kotlin but not the GCM mode (iOS), the system's AES inside
+ * the shared [GcmCipher].
+ *
+ * The functions suspend because the browser's Web Crypto API is
+ * asynchronous; on other platforms they return immediately.
+ */
 interface AuthenticatedCipher {
     /**
      * Encrypts [plaintext] and authenticates it together with

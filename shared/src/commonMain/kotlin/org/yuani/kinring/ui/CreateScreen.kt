@@ -329,6 +329,7 @@ private fun ShareCards(kit: CreatedKit, owner: String, files: FileAccess?, revea
 @Composable
 private fun KeepTheKit(kit: CreatedKit, owner: String, files: FileAccess?) {
     var saved by remember(kit) { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
     var explained by remember { mutableStateOf(false) }
     val compact = PaddingValues(horizontal = 18.dp, vertical = 8.dp)
     Column(
@@ -372,7 +373,7 @@ private fun KeepTheKit(kit: CreatedKit, owner: String, files: FileAccess?) {
                     Button(
                         modifier = Modifier.weight(1f),
                         contentPadding = compact,
-                        onClick = {
+                        onClick = scope.launchOnClick {
                             files.save("${fileStem(owner)}.kinring", kit.kitFile)?.let { saved = "Kit saved as $it." }
                         },
                     ) { Text("Save kit file", style = MaterialTheme.typography.labelLarge) }
@@ -384,7 +385,7 @@ private fun KeepTheKit(kit: CreatedKit, owner: String, files: FileAccess?) {
                     OutlinedButton(
                         modifier = Modifier.weight(1f),
                         contentPadding = compact,
-                        onClick = {
+                        onClick = scope.launchOnClick {
                             val sheet = PrintSheet.html(kit.shares, owner).encodeToByteArray()
                             files.save("${fileStem(owner)} cards.html", sheet)?.let {
                                 saved = "Cards saved as $it. Open it in a browser and print."
@@ -394,7 +395,7 @@ private fun KeepTheKit(kit: CreatedKit, owner: String, files: FileAccess?) {
                     OutlinedButton(
                         modifier = Modifier.weight(1f),
                         contentPadding = compact,
-                        onClick = {
+                        onClick = scope.launchOnClick {
                             val kitName = "${fileStem(owner)}.kinring"
                             val content = kit.content
                             val guide = FamilyGuide.html(
