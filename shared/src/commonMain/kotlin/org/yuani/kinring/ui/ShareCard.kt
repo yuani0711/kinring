@@ -55,7 +55,7 @@ private const val GROUPS_PER_ROW = 3
  */
 @Composable
 fun ShareCard(share: KeyShare, code: String, qr: QrCode) {
-    val sleeve = if (share.isSealed) KinringColors.Moss else KinringColors.Brass
+    val sleeve = if (share.isSealed) KinringColors.Wax else KinringColors.Brass
     Box(
         modifier = Modifier
             .fillMaxWidth()

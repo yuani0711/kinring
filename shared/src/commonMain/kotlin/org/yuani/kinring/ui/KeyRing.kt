@@ -254,7 +254,7 @@ private fun DrawScope.drawRing(
             x = center.x + radius * cos(angle).toFloat(),
             y = center.y + radius * sin(angle).toFloat(),
         )
-        val ink = if (key.sealed) KinringColors.Moss else KinringColors.Brass
+        val ink = if (key.sealed) KinringColors.Wax else KinringColors.Brass
         drawInk(centre, keySize * key.scale, ink, key.fill, angle)
         // Once the ring is closed, keys that were not needed step back:
         // their holders still matter, but nothing is missing.
@@ -325,7 +325,7 @@ fun WaxSeal(side: Dp = 40.dp) {
 }
 
 /**
- * The sealed card as a wax seal: an uneven blob of moss-green wax, a
+ * The sealed card as a wax seal: an uneven blob of copper wax, a
  * pressed disc in the middle with a sprig of leaves, and a glint on the
  * rim. Round like the keys so it sits on the ring naturally, but nothing
  * like them in texture. An envelope was considered and rejected: it reads
@@ -335,8 +335,8 @@ fun WaxSeal(side: Dp = 40.dp) {
  * empty key is.
  */
 internal fun DrawScope.drawWaxSeal(centre: Offset, radius: Float, fill: Float, alpha: Float) {
-    val wax = lerp(KinringColors.Paper, KinringColors.Moss, fill)
-    val engraving = lerp(KinringColors.Line, KinringColors.MossPale, fill)
+    val wax = lerp(KinringColors.Paper, KinringColors.Wax, fill)
+    val engraving = lerp(KinringColors.Line, KinringColors.WaxPale, fill)
     val edge = waxEdge(centre, radius)
 
     if (fill > 0f) {
@@ -356,7 +356,7 @@ internal fun DrawScope.drawWaxSeal(centre: Offset, radius: Float, fill: Float, a
     val disc = radius * 0.7f
     drawCircle(color = lerp(wax, Color.White, 0.1f * fill), radius = disc, center = centre, alpha = alpha)
     drawCircle(
-        color = lerp(KinringColors.Line, lerp(KinringColors.Moss, KinringColors.MossDeep, 0.55f), fill),
+        color = lerp(KinringColors.Line, lerp(KinringColors.Wax, KinringColors.WaxDeep, 0.55f), fill),
         radius = disc,
         center = centre,
         style = Stroke(width = radius * 0.06f),

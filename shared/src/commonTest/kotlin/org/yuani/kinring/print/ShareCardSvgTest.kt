@@ -42,7 +42,7 @@ class ShareCardSvgTest {
         val svg = ShareCardSvg.render(sealed)
         assertTrue(">Sealed card<" in svg)
         assertTrue(">Opens the kit with any 3 of the 5 family cards.<" in svg)
-        assertTrue("fill=\"#3F5E50\"" in svg)
+        assertTrue("fill=\"#A0582F\"" in svg)
 
         val needsSeal = KeyShare(7, 3, 5, true, 1, ByteArray(32))
         assertTrue(">Any 3 cards and the sealed card open the kit.<" in ShareCardSvg.render(needsSeal))

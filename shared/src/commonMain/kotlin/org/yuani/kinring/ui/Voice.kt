@@ -40,7 +40,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.time.TimeSource
 import kotlinx.coroutines.delay
@@ -336,32 +339,40 @@ private fun BinGlyph() {
     }
 }
 
-/** A circular arrow, for recording again: open at the upper right, arrowhead at the top. */
+/**
+ * A circular arrow, for recording again: a thick open circle with a solid
+ * arrowhead at its upper right, the shape people know from "reload".
+ */
 @Composable
 private fun RedoGlyph() {
-    Canvas(modifier = Modifier.size(18.dp)) {
+    Canvas(modifier = Modifier.size(20.dp)) {
         val ink = KinringColors.InkSoft
-        val line = 1.8.dp.toPx()
-        val inset = size.width * 0.14f
+        val inset = size.width * 0.2f
         val radius = (size.width - 2 * inset) / 2
+        val startAngle = 40f
+        val sweepAngle = 265f
         drawArc(
             color = ink,
-            startAngle = -20f,
-            sweepAngle = 290f,
+            startAngle = startAngle,
+            sweepAngle = sweepAngle,
             useCenter = false,
             topLeft = Offset(inset, inset),
             size = Size(radius * 2, radius * 2),
-            style = Stroke(width = line, cap = StrokeCap.Round),
+            style = Stroke(width = size.width * 0.11f, cap = StrokeCap.Round),
         )
-        // The arc ends at the top, heading right; the arrowhead points that way.
-        val tip = Offset(center.x, center.y - radius)
-        val reach = size.width * 0.17f
+        // A solid triangle where the arc ends, pointing along it.
+        val end = (startAngle + sweepAngle) * PI / 180
+        val at = Offset(center.x + radius * cos(end).toFloat(), center.y + radius * sin(end).toFloat())
+        val along = Offset(-sin(end).toFloat(), cos(end).toFloat())
+        val outward = Offset(cos(end).toFloat(), sin(end).toFloat())
+        val reach = size.width * 0.2f
         val head = Path().apply {
-            moveTo(tip.x - reach, tip.y - reach * 0.7f)
-            lineTo(tip.x + reach * 0.1f, tip.y)
-            lineTo(tip.x - reach, tip.y + reach * 0.7f)
+            moveTo(at.x + outward.x * reach * 0.7f, at.y + outward.y * reach * 0.7f)
+            lineTo(at.x + along.x * reach, at.y + along.y * reach)
+            lineTo(at.x - outward.x * reach * 0.7f, at.y - outward.y * reach * 0.7f)
+            close()
         }
-        drawPath(head, ink, style = Stroke(width = line, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawPath(head, ink)
     }
 }
 

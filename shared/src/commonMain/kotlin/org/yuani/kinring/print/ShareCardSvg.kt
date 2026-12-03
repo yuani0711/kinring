@@ -29,7 +29,7 @@ object ShareCardSvg {
     private const val INK = "#1E2B28"
     private const val INK_SOFT = "#4A5A55"
     private const val BRASS = "#B0832F"
-    private const val MOSS = "#3F5E50"
+    private const val WAX = "#A0582F"
     private const val TEXT_FONT = "'Atkinson Hyperlegible', Helvetica, Arial, sans-serif"
     private const val CODE_FONT = "ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace"
 
@@ -46,7 +46,7 @@ object ShareCardSvg {
                 """viewBox="0 0 ${n(WIDTH)} ${n(HEIGHT)}">""",
         )
         svg.append("""<rect width="${n(WIDTH)}" height="${n(HEIGHT)}" fill="#FFFFFF"/>""")
-        svg.append("""<rect width="${n(EDGE)}" height="${n(HEIGHT)}" fill="${if (share.isSealed) MOSS else BRASS}"/>""")
+        svg.append("""<rect width="${n(EDGE)}" height="${n(HEIGHT)}" fill="${if (share.isSealed) WAX else BRASS}"/>""")
         appendMark(svg, x = LEFT + 3.5, y = 13.5)
         appendText(svg, "Kinring", LEFT + 9.5, 15.3, size = 4.6, weight = 600)
 
