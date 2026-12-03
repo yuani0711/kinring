@@ -5,6 +5,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -35,13 +36,13 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import org.yuani.kinring.qr.QrCode
 import org.yuani.kinring.sharing.KeyShare
 import org.yuani.kinring.ui.theme.KinringColors
 
-private const val GROUPS_PER_ROW = 3
 
 /**
  * One share as a physical card in a brass sleeve: the brass shows as a
@@ -153,20 +154,26 @@ private const val COPIED_MILLIS = 2_000L
 
 /**
  * The code as a fixed grid: every group is four characters in a
- * monospaced face, so columns line up exactly. It is not selectable:
- * a selection would copy six lines, which is not a code. The copy
- * button gives the code in its one-line form instead.
+ * monospaced face, so columns line up exactly. Three groups a row where
+ * they fit, otherwise two, measured rather than guessed: a row that does
+ * not fit is cut off, and a code missing six groups looks complete. It is
+ * not selectable: a selection would copy several lines, which is not a
+ * code. The copy button gives the code in its one-line form instead.
  */
 @Composable
 fun CodeGrid(code: String) {
-    val rows = code.split('-').chunked(GROUPS_PER_ROW)
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        for (row in rows) {
-            Text(
-                row.joinToString("  "),
-                style = MaterialTheme.typography.titleSmall.copy(fontFamily = FontFamily.Monospace),
-                softWrap = false,
-            )
+    val groups = code.split('-')
+    val style = MaterialTheme.typography.titleSmall.copy(fontFamily = FontFamily.Monospace)
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints {
+        val wide = measurer.measure(List(3) { "0000" }.joinToString(GAP), style).size.width
+        val perRow = if (wide <= constraints.maxWidth) 3 else 2
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            for (row in groups.chunked(perRow)) {
+                Text(row.joinToString(GAP), style = style, softWrap = false)
+            }
         }
     }
 }
+
+private const val GAP = "  "
