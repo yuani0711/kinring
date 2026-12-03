@@ -10,6 +10,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -47,6 +49,10 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
 import org.yuani.kinring.ui.theme.KinringColors
 
@@ -259,3 +265,43 @@ fun fileStem(ownerName: String): String {
  */
 @Composable
 fun Modifier.paneScroll(): Modifier = fillMaxHeight().verticalScroll(rememberScrollState()).padding(top = 8.dp, bottom = 48.dp)
+
+/**
+ * A column that scrolls on its own, like [paneScroll], but centres its
+ * content vertically while it is shorter than the column.
+ */
+@Composable
+fun CenteredPane(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
+    BoxWithConstraints(modifier = modifier.fillMaxHeight()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .heightIn(min = maxHeight)
+                .padding(vertical = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
+            content = content,
+        )
+    }
+}
+
+@Composable
+fun InfoButton(expanded: Boolean, label: String, onToggle: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(32.dp)
+            .clip(CircleShape)
+            .background(if (expanded) KinringColors.Moss else Color.Transparent)
+            .border(1.5.dp, KinringColors.Moss, CircleShape)
+            .clickable(role = Role.Button, onClick = onToggle)
+            .semantics { contentDescription = if (expanded) "Hide: $label" else "Explain: $label" },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            "i",
+            style = MaterialTheme.typography.titleSmall.copy(fontStyle = FontStyle.Italic, fontFamily = FontFamily.Serif),
+            color = if (expanded) KinringColors.Paper else KinringColors.Moss,
+        )
+    }
+}

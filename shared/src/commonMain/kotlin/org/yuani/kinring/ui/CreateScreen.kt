@@ -1,5 +1,6 @@
 package org.yuani.kinring.ui
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -54,6 +56,7 @@ import org.yuani.kinring.kit.KitVault
 import org.yuani.kinring.platform.FileAccess
 import org.yuani.kinring.platform.VoicePlayer
 import org.yuani.kinring.platform.VoiceRecorder
+import org.yuani.kinring.print.FamilyGuide
 import org.yuani.kinring.print.PrintSheet
 import org.yuani.kinring.qr.ShareQr
 import org.yuani.kinring.sharing.KeyShare
@@ -318,40 +321,61 @@ private fun ShareCards(kit: CreatedKit, owner: String, files: FileAccess?, revea
 }
 
 /**
- * The kit itself: what it is and the ways to keep it. Grouped in one
- * panel so the three actions read as one choice, not three stray links.
+ * The kit itself and the ways to keep it, as one compact panel: a title
+ * with an "i" for the explanation, one short line, and three buttons of
+ * the same size in a row. The longer explanation is there for whoever
+ * wants it, without making everyone read it.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun KeepTheKit(kit: CreatedKit, owner: String, files: FileAccess?) {
     var saved by remember(kit) { mutableStateOf<String?>(null) }
+    var explained by remember { mutableStateOf(false) }
+    val compact = PaddingValues(horizontal = 18.dp, vertical = 8.dp)
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.large)
             .background(MaterialTheme.colorScheme.primaryContainer)
-            .padding(20.dp),
+            .padding(20.dp)
+            .animateContentSize(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Keep the kit", style = MaterialTheme.typography.titleLarge)
-        Text(
-            "The kit holds everything you wrote, locked. Keep copies where your family will find them: " +
-                "nobody can read it until enough cards come together.",
-            style = MaterialTheme.typography.bodyLarge,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Keep the kit", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    "Locked, so it is safe to copy. Losing every copy is the one mistake that cannot be undone.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            InfoButton(explained, "keeping the kit") { explained = !explained }
+        }
+        if (explained) {
+            Text(
+                "The kit holds everything you wrote and recorded, encrypted. It does not need hiding; it needs " +
+                    "keeping. Put copies where your family will look: a shared drive, an email to each of them, a " +
+                    "USB stick in a drawer. What must stay apart are the cards: never keep them all with the kit. " +
+                    "The family guide explains, in plain words, what the kit is and how to open it; keep it with " +
+                    "the kit. Copy as text gives the same locked kit as letters, to send by message or email; " +
+                    "with a voice message it is long, so saving the file is easier.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
         FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             if (files != null) {
                 Button(
-                    modifier = Modifier.heightIn(min = 48.dp),
+                    contentPadding = compact,
                     onClick = {
                         files.save("${fileStem(owner)}.kinring", kit.kitFile)?.let { saved = "Kit saved as $it." }
                     },
                 ) { Text("Save the kit file", style = MaterialTheme.typography.labelLarge) }
                 OutlinedButton(
-                    modifier = Modifier.heightIn(min = 48.dp),
+                    contentPadding = compact,
                     onClick = {
                         val sheet = PrintSheet.html(kit.shares, owner).encodeToByteArray()
                         files.save("${fileStem(owner)} cards.html", sheet)?.let {
@@ -359,16 +383,24 @@ private fun KeepTheKit(kit: CreatedKit, owner: String, files: FileAccess?) {
                         }
                     },
                 ) { Text("Print the cards", style = MaterialTheme.typography.labelLarge) }
+                OutlinedButton(
+                    contentPadding = compact,
+                    onClick = {
+                        val kitName = "${fileStem(owner)}.kinring"
+                        val guide = FamilyGuide.html(kit.shares, owner, kitName).encodeToByteArray()
+                        files.save("How to open ${fileStem(owner)}.html", guide)?.let {
+                            saved = "Guide saved as $it. Print it, or keep it beside the kit file."
+                        }
+                    },
+                ) { Text("Save a family guide", style = MaterialTheme.typography.labelLarge) }
             }
             // Text works on every platform, including those without file
             // dialogs, and carries the kit to another device by any messenger.
-            CopyButton(remember(kit) { KitText.encode(kit.kitFile) }, label = "Copy kit as text")
+            CopyButton(remember(kit) { KitText.encode(kit.kitFile) }, label = "Copy as text")
         }
-        Text(
-            saved ?: "Copied text can be sent by message or email. It is the same locked kit.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        saved?.let {
+            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 

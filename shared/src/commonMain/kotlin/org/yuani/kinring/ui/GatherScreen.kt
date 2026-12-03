@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.coerceAtMost
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -137,7 +139,10 @@ fun GatherScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = { choosing = true }) {
+            OutlinedButton(
+                onClick = { choosing = true },
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+            ) {
                 Text("Use a different kit", style = MaterialTheme.typography.labelLarge)
             }
         }
@@ -226,7 +231,13 @@ fun GatherScreen(
         ) {
             message?.let {
                 if (passed) {
-                    Text(it, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        textAlign = if (wide) TextAlign.Center else TextAlign.Start,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 } else {
                     ErrorText(it)
                 }
@@ -272,11 +283,9 @@ fun GatherScreen(
                 intro()
                 entry()
             }
-            Column(
-                modifier = Modifier.weight(1f).paneScroll(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(20.dp),
-            ) {
+            // The ring sits in the middle of its column, level with the
+            // cards being entered, rather than pinned to the top.
+            CenteredPane(Modifier.weight(1f)) {
                 KeyRing(ring, side = ringSide)
                 outcome()
             }
