@@ -7,6 +7,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -54,6 +56,7 @@ import org.yuani.kinring.kit.KitTextExport
 import org.yuani.kinring.kit.KitVault
 import org.yuani.kinring.platform.FileAccess
 import org.yuani.kinring.platform.VoicePlayer
+import org.yuani.kinring.print.Keepsake
 
 /** Whether gathering ends by opening the kit or by practising. */
 enum class GatherMode { OPEN, DRILL }
@@ -246,6 +249,7 @@ fun GatherScreen(
                 InkIn(content) {
                     KitContents(
                         content = content,
+                        openedWith = Messages.openedWith(gathered.shares),
                         files = files,
                         player = player,
                         onClose = {
@@ -490,7 +494,7 @@ private fun ReadingView(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            KitActions(content, files, onClose)
+            KitActions(content, openedWith, files, onClose)
         }
         Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(48.dp)) {
             if (practical.isNotEmpty()) {
@@ -517,19 +521,40 @@ private fun ReadingView(
     }
 }
 
-/** Keeping a copy and putting the kit away. */
+/**
+ * Keeping a copy and putting the kit away. The letter and the voice are
+ * saved apart from the rest, as a page to keep for good; the practical
+ * entries as text, with a plain word about keeping it private.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun KitActions(content: KitContent, files: FileAccess?, onClose: () -> Unit) {
+private fun KitActions(content: KitContent, openedWith: String, files: FileAccess?, onClose: () -> Unit) {
     var saved by remember { mutableStateOf<String?>(null) }
+    val stem = fileStem(content.ownerName)
     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (files != null && Keepsake.hasAny(content)) {
+                OutlinedButton(
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    onClick = {
+                        val page = Keepsake.html(content, openedWith).encodeToByteArray()
+                        files.save("From $stem.html", page)?.let {
+                            saved = "Saved as $it. It opens in any web browser, and it is yours to keep and share."
+                        }
+                    },
+                ) { Text(keepsakeLabel(content), style = MaterialTheme.typography.labelLarge) }
+            }
             if (files != null) {
                 OutlinedButton(
                     modifier = Modifier.heightIn(min = 48.dp),
                     onClick = {
-                        val text = KitTextExport.format(content)
-                        files.save("${fileStem(content.ownerName)}.txt", text.encodeToByteArray())?.let {
-                            saved = "Saved as $it. Keep it somewhere private."
+                        val text = KitTextExport.format(content, openedWith)
+                        files.save("$stem.txt", text.encodeToByteArray())?.let {
+                            saved = "Saved as $it. It holds what opens the accounts, unlocked: keep it on your own " +
+                                "computer, do not send it to a group chat, and delete it when everything is done."
                         }
                     },
                 ) { Text("Save as text", style = MaterialTheme.typography.labelLarge) }
@@ -544,19 +569,34 @@ private fun KitActions(content: KitContent, files: FileAccess?, onClose: () -> U
     }
 }
 
+private fun keepsakeLabel(content: KitContent): String {
+    val letter = content.entries.any { it.category == KitCategory.LETTER }
+    return when {
+        letter && content.voice != null -> "Save the letter and voice"
+        letter -> "Save the letter"
+        else -> "Save the voice"
+    }
+}
+
 /**
  * The opened kit: practical entries first, letters last and given room,
  * then a way to keep a copy and a way to put it away.
  */
 @Composable
-private fun KitContents(content: KitContent, files: FileAccess?, player: VoicePlayer?, onClose: () -> Unit) {
+private fun KitContents(
+    content: KitContent,
+    openedWith: String,
+    files: FileAccess?,
+    player: VoicePlayer?,
+    onClose: () -> Unit,
+) {
     val owner = content.ownerName.ifBlank { "Someone who loves you" }
     val (letters, practical) = content.entries.partition { it.category == KitCategory.LETTER }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("$owner left this for you", style = MaterialTheme.typography.headlineSmall)
         Text(
-            "Updated ${KitTextExport.isoDate(content.updatedAtEpochSeconds)}",
+            "Updated ${KitTextExport.isoDate(content.updatedAtEpochSeconds)}. $openedWith",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -564,7 +604,7 @@ private fun KitContents(content: KitContent, files: FileAccess?, player: VoicePl
         content.voice?.let { VoicePlayback(it, player) }
         for (entry in letters) LetterEntry(entry, owner)
         if (practical.isNotEmpty()) WhereToStart(practical)
-        KitActions(content, files, onClose)
+        KitActions(content, openedWith, files, onClose)
     }
 }
 

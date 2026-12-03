@@ -52,11 +52,25 @@ internal object Messages {
         add("Once a year, practise with the cards. Nothing inside is shown.")
     }
 
-    /** Which cards opened a kit, for the line under its title. */
+    /**
+     * Which cards opened a kit, by number, for the line under its title and
+     * for saved copies: the family learns which cards still work. It is a
+     * note, not a record anyone can rely on: the app is offline and the kit
+     * has many copies.
+     */
     fun openedWith(shares: List<KeyShare>): String {
-        val family = shares.count { !it.isSealed }
-        val cards = if (family == 1) "1 card" else "$family cards"
-        return if (shares.any { it.isSealed }) "Opened with $cards and the sealed card." else "Opened with $cards."
+        val numbers = shares.filter { !it.isSealed }.map { it.index }.sorted()
+        val family = when (numbers.size) {
+            0 -> ""
+            1 -> "card ${numbers[0]}"
+            else -> "cards " + numbers.dropLast(1).joinToString(", ") + " and " + numbers.last()
+        }
+        val sealed = shares.any { it.isSealed }
+        return when {
+            family.isEmpty() -> if (sealed) "Opened with the sealed card." else ""
+            sealed -> "Opened with $family, and the sealed card."
+            else -> "Opened with $family."
+        }
     }
 
     /** What is wrong with an entered card, or null if nothing is. */

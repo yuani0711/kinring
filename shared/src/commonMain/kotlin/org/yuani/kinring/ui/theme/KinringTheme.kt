@@ -31,6 +31,12 @@ object KinringColors {
     val BrassPale = Color(0xFFF1E6CF)
     val Line = Color(0xFFD5DBD5)
     val Alarm = Color(0xFFA3263A)
+
+    /**
+     * Copper sealing wax, kept for the sealed card alone. Not moss, which
+     * every button uses, so the seal stands apart; not red, which here
+     * means an error or a recording.
+     */
     val Wax = Color(0xFFA0582F)
     val WaxPale = Color(0xFFF3DCC8)
     val WaxDeep = Color(0xFF4A220A)

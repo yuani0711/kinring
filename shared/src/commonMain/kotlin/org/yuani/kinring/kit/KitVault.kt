@@ -54,7 +54,7 @@ class KitVault(
         val key = draw(KEY_SIZE)
         val shares = KeySplitter.split(key, threshold, shareCount, withSealedShare, random)
         val kitFile = seal(content, key, shares.first().splitId)
-        return CreatedKit(kitFile, shares, key)
+        return CreatedKit(kitFile, shares, key, content)
     }
 
     /**

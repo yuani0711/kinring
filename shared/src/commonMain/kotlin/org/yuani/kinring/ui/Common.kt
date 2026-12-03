@@ -284,6 +284,11 @@ fun CenteredPane(modifier: Modifier, content: @Composable ColumnScope.() -> Unit
     }
 }
 
+/**
+ * A small round "i" that shows or hides an explanation. A tap rather than
+ * a hover, so it works the same with a finger as with a mouse, and for
+ * anyone who never thinks to hover.
+ */
 @Composable
 fun InfoButton(expanded: Boolean, label: String, onToggle: () -> Unit) {
     Box(

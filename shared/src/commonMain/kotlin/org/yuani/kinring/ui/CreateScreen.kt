@@ -356,8 +356,8 @@ private fun KeepTheKit(kit: CreatedKit, owner: String, files: FileAccess?) {
                 "The kit holds everything you wrote and recorded, encrypted. It does not need hiding; it needs " +
                     "keeping. Put copies where your family will look: a shared drive, an email to each of them, a " +
                     "USB stick in a drawer. What must stay apart are the cards: never keep them all with the kit. " +
-                    "The family guide explains, in plain words, what the kit is and how to open it; keep it with " +
-                    "the kit. Copy as text gives the same locked kit as letters, to send by message or email; " +
+                    "The family guide explains, in plain words, what the kit is and how to open it. Print it, write " +
+                    "in who holds each card and how to reach them, sign it, and keep it with the kit. Copy as text gives the same locked kit as letters, to send by message or email; " +
                     "with a voice message it is long, so saving the file is easier.",
                 style = MaterialTheme.typography.bodyMedium,
             )
@@ -396,9 +396,18 @@ private fun KeepTheKit(kit: CreatedKit, owner: String, files: FileAccess?) {
                         contentPadding = compact,
                         onClick = {
                             val kitName = "${fileStem(owner)}.kinring"
-                            val guide = FamilyGuide.html(kit.shares, owner, kitName).encodeToByteArray()
+                            val content = kit.content
+                            val guide = FamilyGuide.html(
+                                shares = kit.shares,
+                                ownerName = owner,
+                                kitFileName = kitName,
+                                letter = content.entries.any { it.category == KitCategory.LETTER },
+                                voice = content.voice != null,
+                                practical = content.entries.any { it.category != KitCategory.LETTER },
+                                madeOnEpochSeconds = content.updatedAtEpochSeconds,
+                            ).encodeToByteArray()
                             files.save("How to open ${fileStem(owner)}.html", guide)?.let {
-                                saved = "Guide saved as $it. Print it, or keep it beside the kit file."
+                                saved = "Guide saved as $it. Print it, write in who holds each card, and sign it."
                             }
                         },
                     ) { Text("Family guide", style = MaterialTheme.typography.labelLarge) }

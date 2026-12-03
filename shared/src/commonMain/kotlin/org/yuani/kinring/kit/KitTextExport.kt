@@ -7,17 +7,21 @@ package org.yuani.kinring.kit
  * Practical entries come first and letters last, matching the screen.
  */
 object KitTextExport {
-    fun format(content: KitContent): String {
+    /**
+     * @param openedWith which cards opened the kit, as the app says it;
+     *   kept with the copy so the family knows which cards worked.
+     */
+    fun format(content: KitContent, openedWith: String = ""): String {
         val (letters, practical) = content.entries.partition { it.category == KitCategory.LETTER }
         val blocks = mutableListOf<String>()
 
         val owner = content.ownerName.trim()
         val heading = if (owner.isEmpty()) "What was left for you" else "What $owner left for you"
-        blocks += if (content.updatedAtEpochSeconds > 0) {
-            "$heading\nUpdated ${isoDate(content.updatedAtEpochSeconds)}"
-        } else {
-            heading
-        }
+        blocks += buildList {
+            add(heading)
+            if (content.updatedAtEpochSeconds > 0) add("Updated ${isoDate(content.updatedAtEpochSeconds)}")
+            if (openedWith.isNotBlank()) add(openedWith)
+        }.joinToString("\n")
 
         for (entry in practical) {
             blocks += "${entry.category.displayName}: ${entry.title}\n${entry.body}"
@@ -48,6 +52,17 @@ object KitTextExport {
         return "${year.toString().padStart(4, '0')}-${month.toString().padStart(2, '0')}-" +
             day.toString().padStart(2, '0')
     }
+
+    /** The UTC date of [epochSeconds] for people to read, as "3 December 2026". */
+    fun longDate(epochSeconds: Long): String {
+        val (year, month, day) = isoDate(epochSeconds).split('-').map { it.toInt() }
+        return "$day ${MONTHS[month - 1]} $year"
+    }
+
+    private val MONTHS = listOf(
+        "January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December",
+    )
 
     private const val SECONDS_PER_DAY = 86_400L
     private const val DAYS_FROM_YEAR_0_TO_1970 = 719_468L

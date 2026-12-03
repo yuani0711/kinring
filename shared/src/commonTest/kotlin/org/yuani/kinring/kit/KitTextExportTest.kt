@@ -52,4 +52,17 @@ class KitTextExportTest {
         )
         for ((seconds, date) in cases) assertEquals(date, KitTextExport.isoDate(seconds), "$seconds")
     }
+
+    @Test
+    fun theCardsThatOpenedTheKitAreNoted() {
+        val content = KitContent("Mei", 1_795_000_000L, listOf(KitEntry(KitCategory.EMAIL, "Mail", "mei@example.com")))
+        val text = KitTextExport.format(content, "Opened with cards 2 and 4.")
+        assertEquals("What Mei left for you\nUpdated 2026-11-18\nOpened with cards 2 and 4.", text.substringBefore("\n\n"))
+    }
+
+    @Test
+    fun longDatesAreForPeople() {
+        assertEquals("18 November 2026", KitTextExport.longDate(1_795_000_000L))
+        assertEquals("1 January 1970", KitTextExport.longDate(0))
+    }
 }
