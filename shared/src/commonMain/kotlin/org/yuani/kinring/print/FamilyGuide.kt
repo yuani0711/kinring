@@ -16,7 +16,7 @@ import org.yuani.kinring.sharing.KeyShare
  * print sheet.
  */
 object FamilyGuide {
-    const val PROJECT_URL = "https://gitlab.com/yuani/kinring"
+    const val PROJECT_URL = "https://github.com/yuani/kinring"
 
     fun html(shares: List<KeyShare>, ownerName: String = "", kitFileName: String = ""): String = buildString {
         val first = shares.firstOrNull()
