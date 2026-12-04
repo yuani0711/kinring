@@ -1,0 +1,27 @@
+image: eclipse-temurin:21-jdk
+
+variables:
+  GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle-home"
+  GRADLE_OPTS: "-Dorg.gradle.daemon=false"
+
+cache:
+  key: gradle-$CI_COMMIT_REF_SLUG
+  paths:
+    - .gradle-home/caches/
+    - .gradle-home/wrapper/
+
+jvm-tests:
+  stage: test
+  script:
+    - chmod +x gradlew
+    - ./gradlew :shared:jvmTest --stacktrace
+  artifacts:
+    when: always
+    reports:
+      junit: shared/build/test-results/jvmTest/TEST-*.xml
+    paths:
+      - shared/build/reports/tests/
+    expire_in: 1 week
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
