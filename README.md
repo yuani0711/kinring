@@ -324,9 +324,19 @@ ESSAY.md          about the author and the idea
 - This project has not been independently audited. Do not make it your
   only copy of anything irreplaceable.
 
+## How it was built
+
+The idea, the design decisions and the testing on every platform are
+mine. Much of the code was written with an AI assistant (Claude), which
+I directed, reviewed and tested on desktop, Android and iOS.
+
 ## Changelog
 
 See [CHANGELOG.md](CHANGELOG.md).
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Security problems go to a confidential GitLab issue.
 
 ## License
 
