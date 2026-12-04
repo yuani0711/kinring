@@ -2,6 +2,15 @@
 
 **One key, held together by the people you trust.**
 
+[![GitLab pipeline](https://gitlab.com/yuani/kinring/badges/main/pipeline.svg)](https://gitlab.com/yuani/kinring/-/pipelines)
+[![CI](https://github.com/yuani0711/kinring/actions/workflows/ci.yml/badge.svg)](https://github.com/yuani0711/kinring/actions/workflows/ci.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-3F5E50)](LICENSE)
+[![Kotlin Multiplatform](https://img.shields.io/badge/Kotlin-Multiplatform-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/docs/multiplatform.html)
+[![Compose Multiplatform](https://img.shields.io/badge/Compose_Multiplatform-1.12.2-4285F4?logo=jetpackcompose&logoColor=white)](https://www.jetbrains.com/compose-multiplatform/)
+![Platforms](https://img.shields.io/badge/platforms-Android%20%7C%20iOS%20%7C%20desktop-B0832F)
+![No server](https://img.shields.io/badge/server-none-A0582F)
+[![Kotlin Multiplatform Contest](https://img.shields.io/badge/KotlinConf-Multiplatform_Contest-7F52FF)](https://kotlinconf.com/contest/)
+
 When someone dies, the people they leave behind are often locked out of
 everything. The phone will not unlock. The phone number is cancelled, so
 verification codes never arrive. Accounts close one by one. The family is
@@ -17,6 +26,29 @@ one key on the ring.
 
 Built with Kotlin Multiplatform and Compose Multiplatform for the
 [Kotlin Multiplatform Contest](https://kotlinconf.com/contest/).
+
+<!-- A screenshot of an opened kit goes here once it is taken:
+![An opened kit on the desktop](docs/screenshots/open.png)
+-->
+
+## What it does
+
+- **Cards for the people you trust.** The key is split k-of-n with
+  Shamir's Secret Sharing: any k cards open the kit, fewer reveal nothing.
+  Each card has a QR code and a 72-character code to copy by hand.
+- **A sealed card, if you want one.** Kept by a bank or a lawyer, it is
+  needed as well, so even the whole family cannot open the kit early.
+- **Practice without opening.** Card holders check every year that their
+  cards still work; nothing inside is shown.
+- **Up to ten minutes in your own voice,** next to a letter, recorded in
+  the app and kept inside the kit.
+- **A guide for the family,** two printable pages that say, in plain
+  words, what the kit is, how to open it and who holds a card.
+- **A keepsake that outlasts the app.** Once a kit is open, the letter and
+  the voice can be saved as one web page that any browser opens.
+- **No server, no account, no subscription.** A kit is a file, or the same
+  thing as text; it can be copied anywhere, because without the cards it
+  is unreadable.
 
 ## Try it in three minutes
 
@@ -37,9 +69,18 @@ Built with Kotlin Multiplatform and Compose Multiplatform for the
 6. Back under **Create**, turn on **Add a sealed card** and make new
    cards. Now three family cards are not enough without the sealed one.
 7. To see the same kit on another platform, press **Copy as text** and
-   paste it into the Android app with three codes, or save the kit file
-   and open it there. A kit with a voice message is megabytes as text, so
-   send that one as a file.
+   paste it into the Android or iOS app with three codes, or save the kit
+   file and open it on Android. A kit with a voice message is megabytes as
+   text, so send that one as a file.
+
+More to try:
+
+- **Save a family guide** under the cards, and open it in a browser: it
+  says what the kit holds, and leaves lines to fill in by hand.
+- **Print the cards** to get an A4 sheet of cards to cut out; the QR codes
+  scan back to the same codes.
+- After opening a kit, **Save the letter and voice** writes a page you can
+  keep, play and print without Kinring.
 
 ## How it works
 
@@ -60,9 +101,23 @@ Built with Kotlin Multiplatform and Compose Multiplatform for the
 6. **Practise every year.** The family checks that the cards still work,
    without opening the kit.
 
+```mermaid
+flowchart LR
+    W["What you write<br/>(entries, letter, voice)"] -->|AES-256-GCM| K["Kit<br/>.kinring file or text"]
+    R["Random 256-bit key"] --> W
+    R -->|Shamir k-of-n| C1["Card 1"]
+    R --> C2["Card 2"]
+    R --> C3["Card …n"]
+    R -.->|optional XOR mask| S["Sealed card"]
+    C1 & C2 & C3 & S -->|any k, plus the sealed card| O["Key again"]
+    O --> K2["Kit opens"]
+```
+
 Card codes look like `040G-6182-VTPV-XVR0-…`: 72 characters in groups of
-four. Look-alike characters such as `O` and `0` are read the same, and a
-checksum catches any mistyped or swapped character.
+four, in Crockford Base32. Look-alike characters such as `O` and `0` are
+read the same, and a CRC-32 checksum catches any mistyped or swapped
+character. A code says which kit and which card it belongs to, so cards
+from two different kits are never mixed up.
 
 ### Why a separate kit and cards
 
@@ -70,8 +125,38 @@ Putting the contents on the cards would make every card as large as the
 contents: a short letter would mean thousands of characters per card. It
 would also mean reprinting every card whenever a password changes. So
 Kinring splits only the small key, and the kit can be updated while the
-cards stay the same. This is the usual hybrid design; the alternatives
-considered are in the design document(docs/DESIGN.md#7-decision-log).
+cards stay the same. This is the usual hybrid design.
+<!-- The alternatives considered are in the [design document](docs/DESIGN.md#7-decision-log). -->
+
+### Why a voice message
+
+In Taiwan, someone who registers as an organ donor can record a voice
+card: up to ten minutes, played to their family at the moment the family
+has to decide. I registered at twenty, signing with my father and
+brother. A signed form says what the person wanted; their own voice lets
+the family hear it, so they do not have to guess. When the recorder asks what to say, it suggests four things, the "four
+goodbyes" of Taiwanese hospice care: `thank you`, `I am sorry`, `I love you`,
+and `goodbye`. 
+
+Kinring borrows both
+the idea and the ten minutes. The voice is compressed with IMA ADPCM,
+written in common Kotlin, and padded so the size of a kit does not give
+away how long the message is.
+
+### For the family
+
+A kit may sit untouched for twenty years and be opened by people who
+have never heard of Kinring, on a hard day. So Kinring also makes:
+
+- **a family guide:** two A4 pages that say what the kit holds, how to
+  open it step by step, and that there is no hurry; with lines to write in
+  who holds each card and where the sealed card is, and a line to sign;
+- **a print sheet** of the cards, to cut out and hand over;
+- **a keepsake page** once the kit is open: the letter and the voice as
+  one HTML file with the recording inside as an ordinary WAV, which needs
+  nothing but a browser.
+
+None of these is secret, and none loads anything from the internet.
 
 ## Why Kotlin Multiplatform
 
@@ -86,13 +171,20 @@ So everything that has to agree is written once, in common Kotlin:
 - QR code generation, written from the specification,
 - the kit file format, its text form, and the open and practice logic,
 - the voice message codec (IMA ADPCM), its waveform and its storage,
-- the printable cards and print sheet,
+- the printable cards, print sheet, family guide and keepsake page,
 - the whole interface, in Compose Multiplatform.
 
-Each platform supplies only what it alone should: its audited AES, its
-secure random generator, and, where it has them, its file dialogs, its
-microphone and its speaker. About
-96% of the code is in `commonMain`. The common tests run on every target.
+Each platform supplies only what it alone should:
+
+| | Desktop (JVM) | Android | iOS |
+|---|---|---|---|
+| AES-256-GCM | `javax.crypto` | `javax.crypto` | Apple's CommonCrypto AES inside a shared, tested GCM mode |
+| Secure random | `SecureRandom` | `SecureRandom` | `SecRandomCopyBytes` |
+| Files | native save and open dialogs | system file picker (Storage Access Framework) | kit as text for now |
+| Voice | record and play (`javax.sound`) | play (`AudioTrack`) | coming later |
+
+About 96% of the code is in `commonMain`, and the common tests run on
+every target.
 
 ## What it protects against, and what it does not
 
@@ -109,6 +201,8 @@ threshold allows. Everyone who opens the kit can read every entry in it.
 No offline tool can know that a person has died. Kinring replaces that
 knowledge with conditions you choose.
 
+Kinring is not a will. Anything about money or property belongs in one.
+
 ## Project status
 
 | Part | Where | State |
@@ -121,19 +215,18 @@ knowledge with conditions you choose.
 | Keepsake page with the letter and voice | common | Done, tested |
 | Interface: create, open, practice | common | Done; run on desktop, the Android emulator and the iOS simulator |
 | Cipher and secure random | desktop, Android | Done, tested against GCM test vectors |
-| File dialogs | desktop | Done |
-| File picker (Storage Access Framework) | Android | Written |
 | Cipher and secure random | iOS | Done: Apple's AES with a shared, tested GCM mode; runs on the iOS simulator |
 | Cipher and secure random | web | Planned |
-| QR scanning with the camera | Android, iOS | Planned |
-| Traditional Chinese interface | common | Planned |
+| File dialogs | desktop | Done |
+| File picker (Storage Access Framework) | Android | Written |
 | Voice message: codec, waveform, storage | common | Done, tested |
 | Voice message: record and play | desktop | Done |
 | Voice message: play | Android | Done; recording planned |
+| QR scanning with the camera | Android, iOS | Planned |
+| Traditional Chinese interface | common | Planned |
 
-The tests pass on the JVM with warnings as errors; the shared core also
-passes on Android. The reasoning behind every decision, and the roadmap,
-are in docs/DESIGN.md(docs/DESIGN.md).
+Every push is built and tested by CI (see below).
+<!-- The reasoning behind every decision, and the roadmap, are in [docs/DESIGN.md](docs/DESIGN.md). -->
 
 ## Running
 
@@ -141,7 +234,7 @@ are in docs/DESIGN.md(docs/DESIGN.md).
 
 - JDK 21 or newer
 - Android SDK, for the Android app
-- Xcode on macOS, for the iOS app
+- Xcode on macOS, for the iOS app, with an iOS simulator installed
 
 ### Apps
 
@@ -150,12 +243,18 @@ are in docs/DESIGN.md(docs/DESIGN.md).
 | Desktop | `./gradlew :desktopApp:run` |
 | Desktop, with hot reload | `./gradlew :desktopApp:hotRun --auto` |
 | Android | `./gradlew :androidApp:installDebug` with an emulator or device connected |
+| iOS | Open `iosApp/iosApp.xcodeproj` in Xcode, choose a simulator and press Run |
 | Web, Wasm | `./gradlew :webApp:wasmJsBrowserDevelopmentRun` |
-| iOS | Open `iosApp` in Xcode and run it there |
 
 On the web the interface runs, but encryption is not wired up yet, so
 the app says so instead of making kits. On iOS, kits work; saving files
-and voice messages come later.
+and voice messages come later, so kits travel there as text.
+
+**Moving a kit between devices.** On the Android emulator, drag a
+`.kinring` file onto the emulator window and open it from Downloads. Text
+pastes into both simulators from the Mac's clipboard (on Android, long
+press and choose Paste); keep to kits without a voice message for that,
+as their text is small.
 
 ### Tests
 
@@ -163,8 +262,22 @@ and voice messages come later.
 |---|---|
 | Desktop (JVM) | `./gradlew :shared:jvmTest` |
 | Android | `./gradlew :shared:testAndroidHostTest` |
-| Web, Wasm | `./gradlew :shared:wasmJsTest` (needs Chrome) |
 | iOS simulator | `./gradlew :shared:iosSimulatorArm64Test` |
+| Web, Wasm | `./gradlew :shared:wasmJsTest` (needs Chrome) |
+
+The tests include the GCM specification's test vectors, a comparison of
+the shared GCM mode with the JDK's AES-GCM over thousands of messages,
+reference vectors for the voice codec, and round trips through every
+file and text format.
+
+### Continuous integration
+
+[GitLab CI](.gitlab-ci.yml) runs the JVM tests on every push to
+the primary repository.
+
+[GitHub Actions](.github/workflows/ci.yml) runs the JVM and Android tests
+and builds the Android app on Linux, and runs the iOS tests on a macOS
+simulator. 
 
 ## Project layout
 
@@ -173,20 +286,27 @@ shared/src/
   commonMain/     everything shared by every platform
     sharing/      GF(2^8), Shamir's Secret Sharing, key splitting
     encoding/     card codes, Crockford Base32, CRC-32
-    crypto/       the cipher contract each platform implements
+    crypto/       the cipher contract, and the GCM mode used on iOS
     kit/          kit content, file format, text form, vault
+    voice/        IMA ADPCM codec, voice notes, WAV
     qr/           QR code generation and SVG output
-    print/        printable cards and print sheet
+    print/        cards, print sheet, family guide, keepsake page
     flow/         reading pasted card codes
     platform/     what the shared code asks of each platform
     ui/           the Compose Multiplatform interface
   commonTest/     tests that run on every platform
-  jvmMain/        desktop cipher, random generator, file dialogs
-  androidMain/    Android cipher and random generator
+  jvmMain/        desktop cipher, random generator, dialogs, sound
+  androidMain/    Android cipher, random generator, file picker, playback
+  iosMain/        CommonCrypto AES, SecRandomCopyBytes
+  jsMain/  wasmJsMain/    web placeholders
 androidApp/  desktopApp/  webApp/  iosApp/    entry points
+.github/workflows/  .gitlab-ci.yml            continuous integration
+CHANGELOG.md      what changed, version by version
+```
+<!--
 docs/DESIGN.md    design decisions, architecture, roadmap
 ESSAY.md          about the author and the idea
-```
+-->
 
 ## Security notes
 
@@ -197,8 +317,16 @@ ESSAY.md          about the author and the idea
 - The secret sharing is checked against an independent implementation,
   the cipher wrapper against the GCM specification's test cases, and the
   QR codes against two other libraries.
+- A kit file is checked before it is read: oversized files are refused,
+  and every kit is padded so its size reveals little about its contents.
+- No third-party libraries beyond Kotlin, Compose and the platforms' own
+  SDKs; the codecs, QR encoder and secret sharing are written here.
 - This project has not been independently audited. Do not make it your
   only copy of anything irreplaceable.
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
