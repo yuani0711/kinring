@@ -50,7 +50,7 @@ object KitTextExport {
         val month = if (monthIndex < 10) monthIndex + 3 else monthIndex - 9
         val year = yearOfEra + era * 400 + if (month <= 2) 1 else 0
         return "${year.toString().padStart(4, '0')}-${month.toString().padStart(2, '0')}-" +
-            day.toString().padStart(2, '0')
+                day.toString().padStart(2, '0')
     }
 
     /** The UTC date of [epochSeconds] for people to read, as "3 December 2026". */

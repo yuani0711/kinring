@@ -57,7 +57,10 @@ class KitTextExportTest {
     fun theCardsThatOpenedTheKitAreNoted() {
         val content = KitContent("Mei", 1_795_000_000L, listOf(KitEntry(KitCategory.EMAIL, "Mail", "mei@example.com")))
         val text = KitTextExport.format(content, "Opened with cards 2 and 4.")
-        assertEquals("What Mei left for you\nUpdated 2026-11-18\nOpened with cards 2 and 4.", text.substringBefore("\n\n"))
+        assertEquals(
+            "What Mei left for you\nUpdated 2026-11-18\nOpened with cards 2 and 4.",
+            text.substringBefore("\n\n")
+        )
     }
 
     @Test

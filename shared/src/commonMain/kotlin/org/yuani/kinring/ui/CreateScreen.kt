@@ -4,54 +4,22 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedIconButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import kotlin.time.Clock
-import kotlin.time.ExperimentalTime
 import kotlinx.coroutines.launch
 import org.yuani.kinring.encoding.ShareCode
-import org.yuani.kinring.kit.CreatedKit
-import org.yuani.kinring.kit.KitCategory
-import org.yuani.kinring.kit.KitContent
-import org.yuani.kinring.kit.KitEntry
-import org.yuani.kinring.kit.KitException
-import org.yuani.kinring.kit.KitText
-import org.yuani.kinring.kit.KitVault
+import org.yuani.kinring.kit.*
 import org.yuani.kinring.platform.FileAccess
 import org.yuani.kinring.platform.VoicePlayer
 import org.yuani.kinring.platform.VoiceRecorder
@@ -61,6 +29,8 @@ import org.yuani.kinring.qr.ShareQr
 import org.yuani.kinring.sharing.KeyShare
 import org.yuani.kinring.ui.theme.KinringColors
 import org.yuani.kinring.voice.VoiceNote
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
 
 private const val MAX_CARDS = 10
 
@@ -103,7 +73,12 @@ fun CreateScreen(
     val steps: @Composable () -> Unit = {
         Column {
             Step(1, "Write what your family will need", if (written) StepState.DONE else StepState.CURRENT) {
-                OutlinedTextField(owner, { owner = it }, label = { Text("Your name") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(
+                    owner,
+                    { owner = it },
+                    label = { Text("Your name") },
+                    modifier = Modifier.fillMaxWidth()
+                )
                 GroupLabel("Practical things")
                 OutlinedTextField(
                     unlock, { unlock = it },
@@ -138,7 +113,10 @@ fun CreateScreen(
                     threshold = threshold.coerceAtMost(it)
                 }
                 Counter("Cards needed to open", threshold, 2..cardCount) { threshold = it }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
                     WaxSeal(side = 40.dp)
                     Column(modifier = Modifier.weight(1f)) {
                         Text("Add a sealed card", style = MaterialTheme.typography.titleMedium)
@@ -215,7 +193,12 @@ fun CreateScreen(
         Row(modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(48.dp)) {
             Column(modifier = Modifier.weight(1f).paneScroll()) { steps() }
             Column(modifier = Modifier.weight(1f).paneScroll(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                if (kit == null) PlanPreview(threshold, cardCount, sealed) else ShareCards(kit, kitOwner, files, reveal = kit === justMade)
+                if (kit == null) PlanPreview(threshold, cardCount, sealed) else ShareCards(
+                    kit,
+                    kitOwner,
+                    files,
+                    reveal = kit === justMade
+                )
             }
         }
     } else {
@@ -264,7 +247,8 @@ private fun GroupLabel(text: String) {
 @Composable
 private fun PlanPreview(threshold: Int, cardCount: Int, sealed: Boolean) {
     val held = (1..threshold).toSet() + if (sealed) setOf(KeyShare.SEALED_INDEX) else emptySet()
-    val ring = RingState(cardCount = cardCount, needed = threshold, held = held, sealedRequired = sealed, complete = true)
+    val ring =
+        RingState(cardCount = cardCount, needed = threshold, held = held, sealedRequired = sealed, complete = true)
     Column(
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -355,11 +339,11 @@ private fun KeepTheKit(kit: CreatedKit, owner: String, files: FileAccess?) {
         if (explained) {
             Text(
                 "The kit holds everything you wrote and recorded, encrypted. It does not need hiding; it needs " +
-                    "keeping. Put copies where your family will look: a shared drive, an email to each of them, a " +
-                    "USB stick in a drawer. What must stay apart are the cards: never keep them all with the kit. " +
-                    "The family guide explains, in plain words, what the kit is and how to open it. Print it, write " +
-                    "in who holds each card and how to reach them, sign it, and keep it with the kit. Copy as text gives the same locked kit as letters, to send by message or email; " +
-                    "with a voice message it is long, so saving the file is easier.",
+                        "keeping. Put copies where your family will look: a shared drive, an email to each of them, a " +
+                        "USB stick in a drawer. What must stay apart are the cards: never keep them all with the kit. " +
+                        "The family guide explains, in plain words, what the kit is and how to open it. Print it, write " +
+                        "in who holds each card and how to reach them, sign it, and keep it with the kit. Copy as text gives the same locked kit as letters, to send by message or email; " +
+                        "with a voice message it is long, so saving the file is easier.",
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
@@ -438,7 +422,7 @@ private fun TryIt(allCodes: String) {
         Text("Try it", style = MaterialTheme.typography.titleMedium)
         Text(
             "Copy every code and paste some of them into Open or Practice to see the kit come back. " +
-                "This is only for trying Kinring out: in real use, the codes are never kept together.",
+                    "This is only for trying Kinring out: in real use, the codes are never kept together.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

@@ -49,7 +49,7 @@ object CodeEntry {
             // A short code fails its checksum too; only a wrong character
             // is worth mentioning before the last one has been typed.
             val stillTyping = symbols.length < CODE_SYMBOLS &&
-                invalid.reason != InvalidShareCodeException.Reason.INVALID_CHARACTER
+                    invalid.reason != InvalidShareCodeException.Reason.INVALID_CHARACTER
             if (stillTyping) null else invalid.reason
         }
     }

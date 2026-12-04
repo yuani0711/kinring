@@ -108,7 +108,8 @@ object FamilyGuide {
             voice -> append(" There is also a message in ").append(ownVoice).append(".")
         }
         append("</p>\n")
-        append("<p class=\"lead\">No one can open it alone. It opens when ").append(trusted).append(" come together.</p>\n")
+        append("<p class=\"lead\">No one can open it alone. It opens when ").append(trusted)
+            .append(" come together.</p>\n")
         append("<p class=\"quiet\">There is no hurry.</p>\n")
 
         append("<h2>What you need</h2>\n<ul>\n")
@@ -178,7 +179,8 @@ object FamilyGuide {
         // An unlabelled line, for the owner to sign by hand.
         append("<div class=\"sign\"><div class=\"line\"></div>")
         if (madeOnEpochSeconds > 0) {
-            append("<span class=\"made\">Kit made on ").append(KitTextExport.longDate(madeOnEpochSeconds)).append("</span>")
+            append("<span class=\"made\">Kit made on ").append(KitTextExport.longDate(madeOnEpochSeconds))
+                .append("</span>")
         }
         append("</div>\n</div>\n</div>\n</body>\n</html>\n")
     }

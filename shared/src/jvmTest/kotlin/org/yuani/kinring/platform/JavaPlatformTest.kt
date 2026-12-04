@@ -1,18 +1,8 @@
 package org.yuani.kinring.platform
 
-import org.yuani.kinring.kit.DrillResult
-import org.yuani.kinring.kit.KitCategory
-import org.yuani.kinring.kit.KitContent
-import org.yuani.kinring.kit.KitEntry
-import org.yuani.kinring.kit.KitException
-import org.yuani.kinring.kit.KitVault
+import org.yuani.kinring.kit.*
 import org.yuani.kinring.testing.runSuspend
-import kotlin.test.Test
-import kotlin.test.assertContentEquals
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
-import kotlin.test.assertNull
+import kotlin.test.*
 
 class JavaPlatformTest {
     private val cipher = JavaCryptoCipher()

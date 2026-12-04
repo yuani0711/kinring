@@ -43,7 +43,7 @@ object ShareCardSvg {
         val svg = StringBuilder()
         svg.append(
             """<svg xmlns="http://www.w3.org/2000/svg" width="105mm" height="148mm" """ +
-                """viewBox="0 0 ${n(WIDTH)} ${n(HEIGHT)}">""",
+                    """viewBox="0 0 ${n(WIDTH)} ${n(HEIGHT)}">""",
         )
         svg.append("""<rect width="${n(WIDTH)}" height="${n(HEIGHT)}" fill="#FFFFFF"/>""")
         svg.append("""<rect width="${n(EDGE)}" height="${n(HEIGHT)}" fill="${if (share.isSealed) WAX else BRASS}"/>""")
@@ -73,7 +73,14 @@ object ShareCardSvg {
 
         val noteTop = CODE_TOP + rows.size * CODE_LINE + 4.0
         appendText(svg, requirement(share), LEFT, noteTop, size = 3.7)
-        appendText(svg, "Keep this card safe. Never post a photo of it.", LEFT, noteTop + 5.0, size = 3.7, fill = INK_SOFT)
+        appendText(
+            svg,
+            "Keep this card safe. Never post a photo of it.",
+            LEFT,
+            noteTop + 5.0,
+            size = 3.7,
+            fill = INK_SOFT
+        )
         svg.append("</svg>")
         return svg.toString()
     }

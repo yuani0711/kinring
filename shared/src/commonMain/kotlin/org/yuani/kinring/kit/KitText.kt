@@ -1,7 +1,7 @@
 package org.yuani.kinring.kit
 
-import org.yuani.kinring.encoding.CrockfordBase32
 import org.yuani.kinring.encoding.Crc32
+import org.yuani.kinring.encoding.CrockfordBase32
 import org.yuani.kinring.kit.KitException.Reason
 
 /**
@@ -37,7 +37,8 @@ object KitText {
     }
 
     /** True if [text] looks like a kit in text form, for deciding how to read a paste. */
-    fun looksLikeKit(text: String): Boolean = text.lineSequence().any { it.trim().equals(FIRST_LINE, ignoreCase = true) }
+    fun looksLikeKit(text: String): Boolean =
+        text.lineSequence().any { it.trim().equals(FIRST_LINE, ignoreCase = true) }
 
     /**
      * Reads a kit written by [encode]. Text around it, blank lines,

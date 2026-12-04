@@ -5,12 +5,7 @@ import org.yuani.kinring.sharing.KeyShare
 import org.yuani.kinring.testing.CountingRandom
 import org.yuani.kinring.testing.FakeCipher
 import org.yuani.kinring.testing.runSuspend
-import kotlin.test.Test
-import kotlin.test.assertContentEquals
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
-import kotlin.test.assertNull
+import kotlin.test.*
 
 class KitVaultTest {
     private val content = KitContent(

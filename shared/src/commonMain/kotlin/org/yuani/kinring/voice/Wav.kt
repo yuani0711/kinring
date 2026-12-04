@@ -18,9 +18,11 @@ object Wav {
         fun ascii(text: String) {
             for (c in text) out[at++] = c.code.toByte()
         }
+
         fun int32(value: Int) {
             for (shift in 0 until 32 step 8) out[at++] = (value ushr shift).toByte()
         }
+
         fun int16(value: Int) {
             out[at++] = value.toByte()
             out[at++] = (value ushr 8).toByte()

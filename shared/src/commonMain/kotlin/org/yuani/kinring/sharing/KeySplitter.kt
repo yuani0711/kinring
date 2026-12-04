@@ -72,7 +72,7 @@ object KeySplitter {
         val state = progress(distinct)
         require(state.isComplete) {
             "Not enough shares: ${state.sharesMissing} more needed" +
-                if (state.sealedShareMissing) ", and the sealed share is missing." else "."
+                    if (state.sealedShareMissing) ", and the sealed share is missing." else "."
         }
 
         val family = distinct.filter { !it.isSealed }.map { Share(it.index, it.data) }

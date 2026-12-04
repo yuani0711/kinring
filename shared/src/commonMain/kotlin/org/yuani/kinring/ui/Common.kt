@@ -198,7 +198,13 @@ private fun StepDot(number: Int, state: StepState) {
             .size(STEP_DOT)
             .clip(CircleShape)
             .background(fill)
-            .then(if (state == StepState.UPCOMING) Modifier.border(1.5.dp, KinringColors.Line, CircleShape) else Modifier),
+            .then(
+                if (state == StepState.UPCOMING) Modifier.border(
+                    1.5.dp,
+                    KinringColors.Line,
+                    CircleShape
+                ) else Modifier
+            ),
         contentAlignment = Alignment.Center,
     ) {
         if (state == StepState.DONE) {
@@ -264,7 +270,8 @@ fun fileStem(ownerName: String): String {
  * with room at the bottom so the last item is not flush with the edge.
  */
 @Composable
-fun Modifier.paneScroll(): Modifier = fillMaxHeight().verticalScroll(rememberScrollState()).padding(top = 8.dp, bottom = 48.dp)
+fun Modifier.paneScroll(): Modifier =
+    fillMaxHeight().verticalScroll(rememberScrollState()).padding(top = 8.dp, bottom = 48.dp)
 
 /**
  * A column that scrolls on its own, like [paneScroll], but centres its

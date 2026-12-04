@@ -44,7 +44,8 @@ class GcmCipher(private val aes: AesBlockCipher) : AuthenticatedCipher {
         val expected = tag(block, counter, associatedData, ciphertext)
         // Check the tag before decrypting anything, in constant time.
         var difference = 0
-        for (i in 0 until TAG_SIZE) difference = difference or (expected[i].toInt() xor sealed[ciphertext.size + i].toInt())
+        for (i in 0 until TAG_SIZE) difference =
+            difference or (expected[i].toInt() xor sealed[ciphertext.size + i].toInt())
         if (difference != 0) null else ctr(block, counter, ciphertext)
     }
 

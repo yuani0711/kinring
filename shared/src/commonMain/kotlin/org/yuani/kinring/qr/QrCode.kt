@@ -105,7 +105,7 @@ class QrCode private constructor(
 
         internal fun dataCodewords(version: Int, level: ErrorCorrection): Int =
             rawCodewords(version) -
-                ECC_CODEWORDS_PER_BLOCK[level.ordinal][version - 1] * BLOCK_COUNT[level.ordinal][version - 1]
+                    ECC_CODEWORDS_PER_BLOCK[level.ordinal][version - 1] * BLOCK_COUNT[level.ordinal][version - 1]
 
         /**
          * Splits [data] into blocks, appends Reed-Solomon codewords to

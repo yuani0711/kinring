@@ -68,7 +68,8 @@ object Keepsake {
         for (letter in letters) {
             append("<section>\n")
             val recipient = letter.recipient.trim()
-            if (recipient.isNotEmpty()) append("<p class=\"to\">To ").append(ShareCardSvg.escape(recipient)).append(",</p>\n")
+            if (recipient.isNotEmpty()) append("<p class=\"to\">To ").append(ShareCardSvg.escape(recipient))
+                .append(",</p>\n")
             append("<p class=\"letter\">").append(ShareCardSvg.escape(letter.body.trim())).append("</p>\n")
             append("<p class=\"signed\">— ").append(owner).append("</p>\n</section>\n")
         }

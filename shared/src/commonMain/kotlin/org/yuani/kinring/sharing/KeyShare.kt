@@ -52,10 +52,10 @@ class KeyShare(
     /** True when [other] was produced by the same split as this share. */
     fun belongsWith(other: KeyShare): Boolean =
         splitId == other.splitId &&
-            threshold == other.threshold &&
-            shareCount == other.shareCount &&
-            sealedRequired == other.sealedRequired &&
-            size == other.size
+                threshold == other.threshold &&
+                shareCount == other.shareCount &&
+                sealedRequired == other.sealedRequired &&
+                size == other.size
 
     override fun equals(other: Any?): Boolean =
         other is KeyShare && belongsWith(other) && index == other.index && bytes.contentEquals(other.bytes)

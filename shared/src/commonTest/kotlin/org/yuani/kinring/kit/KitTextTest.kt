@@ -1,12 +1,7 @@
 package org.yuani.kinring.kit
 
 import org.yuani.kinring.kit.KitException.Reason
-import kotlin.test.Test
-import kotlin.test.assertContentEquals
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
+import kotlin.test.*
 
 class KitTextTest {
     private val file = ByteArray(1089) { (it * 37 + 11).toByte() }
@@ -42,7 +37,8 @@ class KitTextTest {
     fun aChangedSymbolIsReportedAsDamage() {
         val text = KitText.encode(file)
         val position = text.indexOf('\n') + 30
-        val changed = text.substring(0, position) + (if (text[position] == 'A') 'B' else 'A') + text.substring(position + 1)
+        val changed =
+            text.substring(0, position) + (if (text[position] == 'A') 'B' else 'A') + text.substring(position + 1)
         assertEquals(Reason.DAMAGED_TEXT, assertFailsWith<KitException> { KitText.decode(changed) }.reason)
     }
 
