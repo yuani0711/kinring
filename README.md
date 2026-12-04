@@ -3,7 +3,6 @@
 **One key, held together by the people you trust.**
 
 [![GitLab pipeline](https://gitlab.com/yuani/kinring/badges/main/pipeline.svg)](https://gitlab.com/yuani/kinring/-/pipelines)
-[![CI](https://github.com/yuani0711/kinring/actions/workflows/ci.yml/badge.svg)](https://github.com/yuani0711/kinring/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-3F5E50)](LICENSE)
 [![Kotlin Multiplatform](https://img.shields.io/badge/Kotlin-Multiplatform-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/docs/multiplatform.html)
 [![Compose Multiplatform](https://img.shields.io/badge/Compose_Multiplatform-1.12.2-4285F4?logo=jetpackcompose&logoColor=white)](https://www.jetbrains.com/compose-multiplatform/)
@@ -266,7 +265,7 @@ as their text is small.
 | Web, Wasm | `./gradlew :shared:wasmJsTest` (needs Chrome) |
 
 The tests include the GCM specification's test vectors, a comparison of
-the shared GCM mode with the JDK's AES-GCM over thousands of messages,
+the shared GCM mode with the JDK's AES-GCM over messages of many sizes,
 reference vectors for the voice codec, and round trips through every
 file and text format.
 
@@ -277,7 +276,7 @@ the primary repository.
 
 [GitHub Actions](.github/workflows/ci.yml) runs the JVM and Android tests
 and builds the Android app on Linux, and runs the iOS tests on a macOS
-simulator. 
+simulator.
 
 ## Project layout
 
@@ -319,8 +318,9 @@ ESSAY.md          about the author and the idea
   QR codes against two other libraries.
 - A kit file is checked before it is read: oversized files are refused,
   and every kit is padded so its size reveals little about its contents.
-- No third-party libraries beyond Kotlin, Compose and the platforms' own
-  SDKs; the codecs, QR encoder and secret sharing are written here.
+- No third-party libraries beyond Kotlin, Compose, AndroidX and the
+  platforms' own SDKs; the codecs, QR encoder and secret sharing are
+  written here.
 - This project has not been independently audited. Do not make it your
   only copy of anything irreplaceable.
 
