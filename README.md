@@ -2,13 +2,18 @@
 
 **One key, held together by the people you trust.**
 
-[![GitLab pipeline](https://gitlab.com/yuani/kinring/badges/main/pipeline.svg)](https://gitlab.com/yuani/kinring/-/pipelines)
-[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-3F5E50)](LICENSE)
+[![GitLab pipeline](https://img.shields.io/gitlab/pipeline-status/yuani%2Fkinring?branch=main&logo=gitlab&logoColor=white&label=GitLab%20CI)](https://gitlab.com/yuani/kinring/-/pipelines)
+[![GitHub CI](https://img.shields.io/github/actions/workflow/status/yuani0711/kinring/ci.yml?branch=main&logo=githubactions&logoColor=white&label=GitHub%20CI)](https://github.com/yuani0711/kinring/actions/workflows/ci.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-3F5E50?logo=apache&logoColor=white)](LICENSE)
 [![Kotlin Multiplatform](https://img.shields.io/badge/Kotlin-Multiplatform-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/docs/multiplatform.html)
 [![Compose Multiplatform](https://img.shields.io/badge/Compose_Multiplatform-1.12.2-4285F4?logo=jetpackcompose&logoColor=white)](https://www.jetbrains.com/compose-multiplatform/)
-![Platforms](https://img.shields.io/badge/platforms-Android%20%7C%20iOS%20%7C%20desktop-B0832F)
-![No server](https://img.shields.io/badge/server-none-A0582F)
-[![Kotlin Multiplatform Contest](https://img.shields.io/badge/KotlinConf-Multiplatform_Contest-7F52FF)](https://kotlinconf.com/contest/)
+![Android](https://img.shields.io/badge/Android-3DDC84?logo=android&logoColor=white)
+![iOS](https://img.shields.io/badge/iOS-000000?logo=apple&logoColor=white)
+![Desktop](https://img.shields.io/badge/Desktop-JVM-437291?logo=openjdk&logoColor=white)
+![AES-256-GCM](https://img.shields.io/badge/encryption-AES--256--GCM-B0832F?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0id2hpdGUiPjxwYXRoIGQ9Ik03IDE0YTMgMyAwIDEgMSAwLTYgMyAzIDAgMCAxIDAgNnptNS42NS00QTYgNiAwIDEgMCAxMi42NSAxNEgxNXYyaDJ2LTJoMnYyaDJ2LTRoLTguMzV6Ii8%2BPC9zdmc%2B)
+![No server](https://img.shields.io/badge/server-none-A0582F?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0id2hpdGUiPjxwYXRoIGQ9Ik0xMiAyYTUgNSAwIDAgMC01IDV2M0g2YTIgMiAwIDAgMC0yIDJ2OGEyIDIgMCAwIDAgMiAyaDEyYTIgMiAwIDAgMCAyLTJ2LThhMiAyIDAgMCAwLTItMmgtMVY3YTUgNSAwIDAgMC01LTV6bS0zIDhWN2EzIDMgMCAwIDEgNiAwdjNIOXptMyAzLjVhMS41IDEuNSAwIDAgMSAuOCAyLjc3VjE4aC0xLjZ2LTEuNzNBMS41IDEuNSAwIDAgMSAxMiAxMy41eiIvPjwvc3ZnPg%3D%3D)
+[![Kotlin Multiplatform Contest](https://img.shields.io/badge/KotlinConf-Multiplatform_Contest-7F52FF?logo=kotlin&logoColor=white)](https://kotlinconf.com/contest/)
+
 
 When someone dies, the people they leave behind are often locked out of
 everything. The phone will not unlock. The phone number is cancelled, so
