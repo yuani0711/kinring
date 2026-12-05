@@ -2,8 +2,8 @@
 
 **One key, held together by the people you trust.**
 
-[![GitLab pipeline](https://img.shields.io/gitlab/pipeline-status/yuani%2Fkinring?branch=main&logo=gitlab&logoColor=white&label=GitLab%20CI)](https://gitlab.com/yuani/kinring/-/pipelines)
-[![GitHub CI](https://img.shields.io/github/actions/workflow/status/yuani0711/kinring/ci.yml?branch=main&logo=githubactions&logoColor=white&label=GitHub%20CI)](https://github.com/yuani0711/kinring/actions/workflows/ci.yml)
+[![GitLab CI](https://img.shields.io/gitlab/pipeline-status/yuani%2Fkinring?branch=main&label=GitLab%20CI&logo=gitlab)](https://gitlab.com/yuani/kinring/-/pipelines)
+[![GitHub CI](https://img.shields.io/github/actions/workflow/status/yuani0711/kinring/ci.yml?branch=main&label=GitHub%20CI&logo=github&logoColor=white)](https://github.com/yuani0711/kinring/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-3F5E50?logo=apache&logoColor=white)](LICENSE)
 [![Kotlin Multiplatform](https://img.shields.io/badge/Kotlin-Multiplatform-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/docs/multiplatform.html)
 [![Compose Multiplatform](https://img.shields.io/badge/Compose_Multiplatform-1.12.2-4285F4?logo=jetpackcompose&logoColor=white)](https://www.jetbrains.com/compose-multiplatform/)
