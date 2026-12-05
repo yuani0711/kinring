@@ -1,19 +1,45 @@
-# Kinring
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/kinring-logo-dark.svg">
+    <img src="docs/images/kinring-logo-light.svg" width="560" alt="Kinring: one key, held together">
+  </picture>
+</h1>
 
-**One key, held together by the people you trust.**
+<p align="center">
+  <b>A family digital-legacy kit, held together by the people you trust.</b><br>
+  Built with Kotlin Multiplatform for desktop, Android and iOS.
+</p>
 
-[![GitLab CI](https://img.shields.io/gitlab/pipeline-status/yuani%2Fkinring?branch=main&label=GitLab%20CI&logo=gitlab)](https://gitlab.com/yuani/kinring/-/pipelines)
-[![GitHub CI](https://img.shields.io/github/actions/workflow/status/yuani0711/kinring/ci.yml?branch=main&label=GitHub%20CI&logo=github&logoColor=white)](https://github.com/yuani0711/kinring/actions/workflows/ci.yml)
-[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-3F5E50?logo=apache&logoColor=white)](LICENSE)
-[![Kotlin Multiplatform](https://img.shields.io/badge/Kotlin-Multiplatform-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/docs/multiplatform.html)
-[![Compose Multiplatform](https://img.shields.io/badge/Compose_Multiplatform-1.12.2-4285F4?logo=jetpackcompose&logoColor=white)](https://www.jetbrains.com/compose-multiplatform/)
-![Android](https://img.shields.io/badge/Android-3DDC84?logo=android&logoColor=white)
-![iOS](https://img.shields.io/badge/iOS-000000?logo=apple&logoColor=white)
-![Desktop](https://img.shields.io/badge/Desktop-JVM-437291?logo=openjdk&logoColor=white)
-![AES-256-GCM](https://img.shields.io/badge/encryption-AES--256--GCM-B0832F?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0id2hpdGUiPjxwYXRoIGQ9Ik03IDE0YTMgMyAwIDEgMSAwLTYgMyAzIDAgMCAxIDAgNnptNS42NS00QTYgNiAwIDEgMCAxMi42NSAxNEgxNXYyaDJ2LTJoMnYyaDJ2LTRoLTguMzV6Ii8%2BPC9zdmc%2B)
-![No server](https://img.shields.io/badge/server-none-A0582F?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0id2hpdGUiPjxwYXRoIGQ9Ik0xMiAyYTUgNSAwIDAgMC01IDV2M0g2YTIgMiAwIDAgMC0yIDJ2OGEyIDIgMCAwIDAgMiAyaDEyYTIgMiAwIDAgMCAyLTJ2LThhMiAyIDAgMCAwLTItMmgtMVY3YTUgNSAwIDAgMC01LTV6bS0zIDhWN2EzIDMgMCAwIDEgNiAwdjNIOXptMyAzLjVhMS41IDEuNSAwIDAgMSAuOCAyLjc3VjE4aC0xLjZ2LTEuNzNBMS41IDEuNSAwIDAgMSAxMiAxMy41eiIvPjwvc3ZnPg%3D%3D)
-[![Kotlin Multiplatform Contest](https://img.shields.io/badge/KotlinConf-Multiplatform_Contest-7F52FF?logo=kotlin&logoColor=white)](https://kotlinconf.com/contest/)
+<p align="center">
+  🧭 <a href="#try-it-in-three-minutes"><b>Try it in three minutes</b></a>
+  &nbsp;·&nbsp; 🔐 <a href="#how-it-works"><b>How it works</b></a>
+  &nbsp;·&nbsp; 🎙️ <a href="#why-a-voice-message"><b>Why a voice message</b></a>
+  &nbsp;·&nbsp; 👪 <a href="#for-the-family"><b>For the family</b></a>
+  &nbsp;·&nbsp; 🛠️ <a href="#running"><b>Run it</b></a>
+</p>
 
+<p align="center">
+  <a href="#try-it-in-three-minutes"><img alt="Quick start: 3 min" src="https://img.shields.io/badge/Quick%20start-3%20min-3F5E50?style=for-the-badge&labelColor=3A3F3C"></a>
+  <a href="#running"><img alt="Platforms: Desktop · Android · iOS" src="https://img.shields.io/badge/Platforms-Desktop%20%C2%B7%20Android%20%C2%B7%20iOS-B0832F?style=for-the-badge&labelColor=3A3F3C"></a>
+  <a href="#why-kotlin-multiplatform"><img alt="Shared code: 96% common" src="https://img.shields.io/badge/Shared%20code-96%25%20common-7F52FF?style=for-the-badge&labelColor=3A3F3C"></a>
+  <a href="#what-it-protects-against-and-what-it-does-not"><img alt="Server: none · works offline" src="https://img.shields.io/badge/Server-none%20%C2%B7%20works%20offline-A0582F?style=for-the-badge&labelColor=3A3F3C"></a>
+  <br>
+  <a href="#how-it-works"><img alt="Encryption: AES-256-GCM" src="https://img.shields.io/badge/Encryption-AES--256--GCM-5B6B66?style=for-the-badge&labelColor=3A3F3C"></a>
+  <a href="#how-it-works"><img alt="Cards: Shamir k-of-n" src="https://img.shields.io/badge/Cards-Shamir%20k--of--n-3F5E50?style=for-the-badge&labelColor=3A3F3C"></a>
+  <a href="#why-a-voice-message"><img alt="Voice: up to 10 min" src="https://img.shields.io/badge/Voice-up%20to%2010%20min-B0832F?style=for-the-badge&labelColor=3A3F3C"></a>
+  <a href="LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/License-Apache%202.0-8A6A2A?style=for-the-badge&labelColor=3A3F3C"></a>
+</p>
+
+<p align="center">
+  <a href="https://gitlab.com/yuani/kinring/-/pipelines"><img alt="GitLab CI" src="https://img.shields.io/gitlab/pipeline-status/yuani%2Fkinring?branch=main&label=GitLab%20CI&logo=gitlab"></a>
+  <a href="https://github.com/yuani0711/kinring/actions/workflows/ci.yml"><img alt="GitHub CI" src="https://img.shields.io/github/actions/workflow/status/yuani0711/kinring/ci.yml?branch=main&label=GitHub%20CI&logo=github&logoColor=white"></a>
+  <a href="https://kotlinlang.org/docs/multiplatform.html"><img alt="Kotlin Multiplatform" src="https://img.shields.io/badge/Kotlin-Multiplatform-7F52FF?logo=kotlin&logoColor=white"></a>
+  <a href="https://www.jetbrains.com/compose-multiplatform/"><img alt="Compose Multiplatform" src="https://img.shields.io/badge/Compose_Multiplatform-1.12.2-4285F4?logo=jetpackcompose&logoColor=white"></a>
+  <img alt="Android" src="https://img.shields.io/badge/Android-3DDC84?logo=android&logoColor=white">
+  <img alt="iOS" src="https://img.shields.io/badge/iOS-000000?logo=apple&logoColor=white">
+  <img alt="Desktop" src="https://img.shields.io/badge/Desktop-JVM-437291?logo=openjdk&logoColor=white">
+  <a href="https://kotlinconf.com/contest/"><img alt="Kotlin Multiplatform Contest" src="https://img.shields.io/badge/KotlinConf-Multiplatform_Contest-7F52FF?logo=kotlin&logoColor=white"></a>
+</p>
 
 When someone dies, the people they leave behind are often locked out of
 everything. The phone will not unlock. The phone number is cancelled, so
@@ -138,14 +164,13 @@ In Taiwan, someone who registers as an organ donor can record a voice
 card: up to ten minutes, played to their family at the moment the family
 has to decide. I registered at twenty, signing with my father and
 brother. A signed form says what the person wanted; their own voice lets
-the family hear it, so they do not have to guess. When the recorder asks what to say, it suggests four things, the "four
-goodbyes" of Taiwanese hospice care: `thank you`, `I am sorry`, `I love you`,
-and `goodbye`. 
+the family hear it, so they do not have to guess. When the recorder asks
+what to say, it suggests four things, the "four goodbyes" of Taiwanese
+hospice care: *thank you*, *I am sorry*, *I love you*, and *goodbye*.
 
-Kinring borrows both
-the idea and the ten minutes. The voice is compressed with IMA ADPCM,
-written in common Kotlin, and padded so the size of a kit does not give
-away how long the message is.
+Kinring borrows both the idea and the ten minutes. The voice is
+compressed with IMA ADPCM, written in common Kotlin, and padded so the
+size of a kit does not give away how long the message is.
 
 ### For the family
 
@@ -306,6 +331,7 @@ shared/src/
 androidApp/  desktopApp/  webApp/  iosApp/    entry points
 .github/workflows/  .gitlab-ci.yml            continuous integration
 CHANGELOG.md      what changed, version by version
+CONTRIBUTING.md   how to work on Kinring
 ```
 <!--
 docs/DESIGN.md    design decisions, architecture, roadmap
@@ -329,19 +355,20 @@ ESSAY.md          about the author and the idea
 - This project has not been independently audited. Do not make it your
   only copy of anything irreplaceable.
 
-## How it was built
-
-The idea, the design decisions and the testing on every platform are
-mine. Much of the code was written with an AI assistant (Claude), which
-I directed, reviewed and tested on desktop, Android and iOS.
-
 ## Changelog
 
 See [CHANGELOG.md](CHANGELOG.md).
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Security problems go to a confidential GitLab issue.
+See [CONTRIBUTING.md](CONTRIBUTING.md). Security problems go to a
+confidential GitLab issue.
+
+## How it was built
+
+The idea, the design decisions and the testing on every platform are
+mine. Much of the code was written with an AI assistant (Claude), which
+I directed, reviewed and tested on desktop, Android and iOS.
 
 ## License
 
