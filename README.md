@@ -213,7 +213,9 @@ Each platform supplies only what it alone should:
 | Voice | record and play (`javax.sound`) | play (`AudioTrack`) | coming later |
 
 About 96% of the code is in `commonMain`, and the common tests run on
-every target.
+every target. A kit made on any of the three platforms opens on the other
+two: desktop and iOS, iOS and desktop, desktop and Android, Android and
+desktop have each been tried end to end.
 
 ## What it protects against, and what it does not
 
@@ -247,7 +249,7 @@ Kinring is not a will. Anything about money or property belongs in one.
 | Cipher and secure random | iOS | Done: Apple's AES with a shared, tested GCM mode; runs on the iOS simulator |
 | Cipher and secure random | web | Planned |
 | File dialogs | desktop | Done |
-| File picker (Storage Access Framework) | Android | Written |
+| File picker (Storage Access Framework) | Android | Done; kits with a voice open and play |
 | Voice message: codec, waveform, storage | common | Done, tested |
 | Voice message: record and play | desktop | Done |
 | Voice message: play | Android | Done; recording planned |
