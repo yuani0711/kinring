@@ -167,16 +167,20 @@ fun KeyRing(state: RingState?, side: Dp = 240.dp, title: String? = null, subtitl
     }
 }
 
-/** A small static ring with three keys, used as the app's mark. */
+/**
+ * The app's mark, as in the logo: five keys and the sealed card on a
+ * closed ring, three keys lit, two not needed, the moment a kit opens.
+ */
 @Composable
-fun RingMark(side: Dp = 40.dp) {
+fun RingMark(side: Dp = 48.dp) {
     Canvas(modifier = Modifier.size(side)) {
         drawRing(
-            keys = List(3) { Key(sealed = false, fill = 1f, position = it.toFloat()) },
-            total = 3f,
+            keys = List(5) { Key(sealed = false, fill = if (it % 2 == 0) 1f else 0f, position = it.toFloat()) } +
+                Key(sealed = true, fill = 1f, position = 5f),
+            total = 6f,
             closed = 1f,
-            keyFraction = 0.16f,
-            ringFraction = 0.08f,
+            keyFraction = 0.085f,
+            ringFraction = 0.05f,
         )
     }
 }
