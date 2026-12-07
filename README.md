@@ -70,12 +70,12 @@ Built with Kotlin Multiplatform and Compose Multiplatform for the
     <th colspan="3">✍️ Make a kit</th>
   </tr>
   <tr>
-    <td width="34%"><img src="docs/screenshots/write.png" alt="Writing a letter, with a voice message beside it"></td>
+    <td width="34%"><img src="docs/screenshots/write.png" alt="Writing the kit: your name, how to unlock the phone, the main email account, a letter and a voice message"></td>
     <td width="33%"><img src="docs/screenshots/choose-holders.png" alt="Choosing how many cards, how many open it, and adding a sealed card"></td>
     <td width="33%"><img src="docs/screenshots/cards.png" alt="A family card and the sealed card, each with a QR code and a code to copy"></td>
   </tr>
   <tr>
-    <td align="center"><sub>A letter, and a voice message beside it</sub></td>
+    <td align="center"><sub>What your family will need: accounts, a letter, your voice</sub></td>
     <td align="center"><sub>Choose who holds a card, and add a sealed one</sub></td>
     <td align="center"><sub>Cards to print and hand out</sub></td>
   </tr>
