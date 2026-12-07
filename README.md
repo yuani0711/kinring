@@ -12,6 +12,7 @@
 
 <p align="center">
   🧭 <a href="#try-it-in-three-minutes"><b>Try it in three minutes</b></a>
+  &nbsp;·&nbsp; 📸 <a href="#screenshots"><b>Screenshots</b></a>
   &nbsp;·&nbsp; 🔐 <a href="#how-it-works"><b>How it works</b></a>
   &nbsp;·&nbsp; 🎙️ <a href="#why-a-voice-message"><b>Why a voice message</b></a>
   &nbsp;·&nbsp; 👪 <a href="#for-the-family"><b>For the family</b></a>
@@ -57,9 +58,59 @@ one key on the ring.
 Built with Kotlin Multiplatform and Compose Multiplatform for the
 [Kotlin Multiplatform Contest](https://kotlinconf.com/contest/).
 
-<!-- A screenshot of an opened kit goes here once it is taken:
-![An opened kit on the desktop](docs/screenshots/open.png)
--->
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/opened-kit.png" width="900" alt="An opened kit on the desktop: practical entries with copy buttons, where to start, the voice message and a letter">
+  <br><sub><b>What the family sees.</b> Opened with three cards and the sealed card: what to unlock first, the letter, and the voice.</sub>
+</p>
+
+<table>
+  <tr>
+    <th colspan="3">✍️ Make a kit</th>
+  </tr>
+  <tr>
+    <td width="34%"><img src="docs/screenshots/write.png" alt="Writing a letter, with a voice message beside it"></td>
+    <td width="33%"><img src="docs/screenshots/choose-holders.png" alt="Choosing how many cards, how many open it, and adding a sealed card"></td>
+    <td width="33%"><img src="docs/screenshots/cards.png" alt="A family card and the sealed card, each with a QR code and a code to copy"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>A letter, and a voice message beside it</sub></td>
+    <td align="center"><sub>Choose who holds a card, and add a sealed one</sub></td>
+    <td align="center"><sub>Cards to print and hand out</sub></td>
+  </tr>
+  <tr>
+    <th colspan="3">🔑 Open it together</th>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/open-1-of-3.png" alt="One card added: one key lit on the ring"></td>
+    <td><img src="docs/screenshots/open-sealed-needed.png" alt="Three family cards added: the sealed card is still needed"></td>
+    <td><img src="docs/screenshots/open-ready.png" alt="The sealed card added: the ring closes, ready to open"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Each card lights a key</sub></td>
+    <td align="center"><sub>Enough family cards, but not the sealed one</sub></td>
+    <td align="center"><sub>The ring closes: ready to open</sub></td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <th colspan="4">📱 The same kit on every device</th>
+  </tr>
+  <tr>
+    <td width="25%"><img src="docs/screenshots/android-create.png" alt="Kinring on Android: making a kit"></td>
+    <td width="25%"><img src="docs/screenshots/android-open.png" alt="Kinring on Android: opening a kit from a file or text"></td>
+    <td width="25%"><img src="docs/screenshots/ios-paste-kit.png" alt="Kinring on iOS: pasting a kit made on the desktop"></td>
+    <td width="25%"><img src="docs/screenshots/ios-ready.png" alt="Kinring on iOS: three cards and the sealed card, ready to open"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Android: make a kit</sub></td>
+    <td align="center"><sub>Android: open a file or text</sub></td>
+    <td align="center"><sub>iOS: paste a desktop kit</sub></td>
+    <td align="center"><sub>iOS: ready to open</sub></td>
+  </tr>
+</table>
 
 ## What it does
 
