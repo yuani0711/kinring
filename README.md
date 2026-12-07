@@ -133,23 +133,41 @@ Built with Kotlin Multiplatform and Compose Multiplatform for the
 
 ## Try it in three minutes
 
-1. Run the desktop app: `./gradlew :desktopApp:run`
-2. Under **Create**, write a few lines, record a few seconds with
+You need JDK 21 or newer and the Android SDK. Gradle needs the SDK to
+set up the project, even for the desktop app. IntelliJ IDEA and Android
+Studio come with both.
+
+```shell
+git clone https://github.com/yuani0711/kinring.git
+cd kinring
+./gradlew :desktopApp:run
+```
+
+The first run downloads Gradle and the libraries, which takes a few
+minutes; after that the app starts in seconds. On Windows, run
+`gradlew.bat :desktopApp:run`. If Gradle says it cannot find the SDK, set
+`ANDROID_HOME`, or add `sdk.dir=/path/to/Android/sdk` to a file named
+`local.properties` in the project folder. On macOS, allow microphone
+access for your terminal when asked, or the voice message is silent.
+
+Then, in the window that opens:
+
+1. Under **Create**, write a few lines, record a few seconds with
    **Record a voice message** if you like, keep 5 cards with 3 needed, and
    press **Make the cards**. Five cards appear, each with a QR code and a
    code to copy by hand.
-3. Press **Copy all codes**, go to **Open**, and paste. Each code becomes
+2. Press **Copy all codes**, go to **Open**, and paste. Each code becomes
    its own entry and its key lights up in card order. Remove two, so three
    are left, and watch the ring close. Press **Open the kit** and play
    the voice message beside the letter.
-4. Now try to break it. Remove one more: it will not open. Paste a code
+3. Now try to break it. Remove one more: it will not open. Paste a code
    with one character changed: it is caught as mistyped and never added.
    Paste a card that is already there: it is marked as added twice.
-5. Go to **Practice** and paste three codes. It confirms the cards work
+4. Go to **Practice** and paste three codes. It confirms the cards work
    without showing anything inside.
-6. Back under **Create**, turn on **Add a sealed card** and make new
+5. Back under **Create**, turn on **Add a sealed card** and make new
    cards. Now three family cards are not enough without the sealed one.
-7. To see the same kit on another platform, press **Copy as text** and
+6. To see the same kit on another platform, press **Copy as text** and
    paste it into the Android or iOS app with three codes, or save the kit
    file and open it on Android. A kit with a voice message is megabytes as
    text, so send that one as a file.
